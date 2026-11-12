@@ -1,4 +1,4 @@
-import { Component, type OnInit, ViewChild, ElementRef, TemplateRef, ChangeDetectorRef } from '@angular/core';
+import { Component, type OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
@@ -6,40 +6,36 @@ import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { EditExpenseInitData } from './edit-expense.model';
-import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 import dayjs from 'dayjs';
-import { MatBottomSheetModule, MatBottomSheet } from '@angular/material/bottom-sheet';
-import { RemarkBottomSheetComponent } from '@src/app/shared/components/remark-bottom-sheet/remark-bottom-sheet.component';
 import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
+import { AddExpenseDraftService } from '../add-expense/add-expense-draft.service';
 
 @Component({
     selector: 'app-edit-expense',
     imports: [
         SharedModule,
-        MatBottomSheetModule,
         AngularMaterialDatepickerModule
     ],
     templateUrl: './edit-expense.component.html',
     styleUrl: './edit-expense.component.css'
 })
-export class EditExpenseComponent implements OnInit {
+export class EditExpenseComponent implements OnDestroy {
   @ViewChild('scrollTags') scrollTagsRef!: ElementRef;
   @ViewChild('tagGroup') tagGroupRef!: ElementRef;
-  @ViewChild('templateRef') templateRef!: TemplateRef<any> | undefined;
   @ViewChild('priceInput') priceInput!: ElementRef;
-  @ViewChild('descriptionInput') descriptionInput!: ElementRef;
 
   maxTagGroupPage = 0
   currentTagGroupPage = 0
   translateFactor = 'translate(0, 0)'
-  price!: number;
+  price!: number | undefined;
 
   tagsGroup: TagInfo[][] = [];
 
   selectedTagId = '';
   description = '';
-  date!: Date;
   expenseDate: Date = new Date();
+  private openingRemark = false;
+  private docId: string;
 
   constructor(
     private route: ActivatedRoute,
@@ -47,18 +43,23 @@ export class EditExpenseComponent implements OnInit {
     private modalService: ModalService,
     private loaderService: LoaderService,
     private ledgerService: LedgerService,
-    private bottomSheet: MatBottomSheet
+    private draft: AddExpenseDraftService
   ) {
     this.tagsGroup = this.route.snapshot.data['tagListGroup'];
     const expenseData = this.route.snapshot.data['data'] as EditExpenseInitData
-    this.price = parseFloat(expenseData.price)
-    this.selectedTagId = expenseData.tagId
-    this.description = expenseData.description
-    this.date = expenseData.date
-    this.expenseDate = this.date;
+    this.docId = expenseData.docId;
+    const saved = this.draft.getForEdit(this.docId);
+    this.price = saved ? saved.price : parseFloat(expenseData.price);
+    this.selectedTagId = saved ? saved.selectedTagId : expenseData.tagId;
+    this.description = saved ? saved.description : expenseData.description;
+    this.expenseDate = saved ? new Date(saved.date) : expenseData.date;
+    if (saved) {
+      this.currentTagGroupPage = saved.tagGroupPage;
+      this.translateFactor = `translate(-${saved.tagGroupPage * 100}%, 0)`;
+    }
   }
-  ngOnInit(): void {
-
+  ngOnDestroy(): void {
+    if (!this.openingRemark && this.draft.getForEdit(this.docId)) this.draft.clear();
   }
   ngAfterViewInit(): void {
     const scrollWidth = this.scrollTagsRef.nativeElement.scrollWidth;
@@ -104,7 +105,7 @@ export class EditExpenseComponent implements OnInit {
   }
 
   async onClickEdit() {
-    if (!this.saveCheck()) {
+    if (!this.saveCheck() || this.price === undefined) {
       return
     }
 
@@ -129,7 +130,7 @@ export class EditExpenseComponent implements OnInit {
     const checkTag = this.tagsGroup.some(tags => tags.some(tagInfo => tagInfo.id === this.selectedTagId))
 
     const originalPrice = Number(this.route.snapshot.data['data'].price)
-    const validPrice = Number.isFinite(this.price) &&
+    const validPrice = typeof this.price === 'number' && Number.isFinite(this.price) &&
       (this.price > 0 || (this.price === 0 && originalPrice === 0))
     if (!this.selectedTagId || !validPrice || !checkTag) {
       this.modalService.openConfirm({
@@ -144,17 +145,16 @@ export class EditExpenseComponent implements OnInit {
   }
 
   onClickDescription() {
-    const bottomSheetRef = this.bottomSheet.open(RemarkBottomSheetComponent, {
-      data: {
-        description: this.description
-      },
-      panelClass: ['max-h-96', 'relative']
+    this.draft.save({
+      docId: this.docId,
+      date: this.expenseDate.toISOString(),
+      price: Number.isFinite(this.price) ? this.price : undefined,
+      selectedTagId: this.selectedTagId,
+      description: this.description,
+      tagGroupPage: this.currentTagGroupPage,
     });
-
-    bottomSheetRef.instance.onSubmit.subscribe((description: string) => {
-      this.description = description
-      bottomSheetRef.dismiss()
-    })
+    this.openingRemark = true;
+    void this.router.navigate(['/editExpense/remark'], { queryParams: { id: this.docId } });
   }
 
   onClickDelete() {

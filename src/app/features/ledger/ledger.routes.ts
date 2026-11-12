@@ -24,6 +24,11 @@ export const LEDGER_ROUTES: Routes = [
         component: ExpenseOverviewComponent,
       },
       {
+        path: 'editExpense/remark',
+        component: AddExpenseRemarkComponent,
+        data: { editingExpense: true },
+      },
+      {
         path: 'editExpense',
         component: EditExpenseComponent,
         resolve: {

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { AuthService } from '@src/app/core/services/auth.service';
 
 export interface AddExpenseDraft {
+  docId?: string;
   date: string;
   price: number | undefined;
   selectedTagId: string;
@@ -24,7 +25,7 @@ export class AddExpenseDraftService {
     try { sessionStorage.setItem(this.key(), JSON.stringify(this.draft)); } catch { /* Optional storage. */ }
   }
 
-  get(date: string): AddExpenseDraft | null {
+  private read(): AddExpenseDraft | null {
     if (!this.draft) {
       try {
         const raw = sessionStorage.getItem(this.key());
@@ -34,12 +35,23 @@ export class AddExpenseDraftService {
             'selectedTagId' in value && typeof value.selectedTagId === 'string' &&
             'description' in value && typeof value.description === 'string' &&
             'tagGroupPage' in value && typeof value.tagGroupPage === 'number' &&
+            (!('docId' in value) || typeof value.docId === 'string') &&
             (!('price' in value) || typeof value.price === 'number')) {
           this.draft = value as AddExpenseDraft;
         }
       } catch { /* Ignore unavailable or malformed storage. */ }
     }
-    return this.draft?.date === date ? { ...this.draft } : null;
+    return this.draft;
+  }
+
+  get(date: string): AddExpenseDraft | null {
+    const draft = this.read();
+    return draft && !draft.docId && draft.date === date ? { ...draft } : null;
+  }
+
+  getForEdit(docId: string): AddExpenseDraft | null {
+    const draft = this.read();
+    return docId && draft?.docId === docId ? { ...draft } : null;
   }
 
   setDescription(description: string): void {

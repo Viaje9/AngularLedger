@@ -24,6 +24,7 @@ export class AddExpenseRemarkComponent implements OnInit, AfterViewInit, OnDestr
   private input = viewChild<ElementRef<HTMLInputElement>>('descriptionInput');
   private optionsViewport = viewChild(CdkVirtualScrollViewport);
   private date = '';
+  private editId: string | null;
   private resizeFrame = 0;
 
   description = '';
@@ -41,11 +42,18 @@ export class AddExpenseRemarkComponent implements OnInit, AfterViewInit, OnDestr
     private snackBar: MatSnackBar,
   ) {
     this.date = this.route.snapshot.queryParamMap.get('date') ?? '';
+    this.editId = this.route.snapshot.data['editingExpense']
+      ? this.route.snapshot.queryParamMap.get('id') ?? ''
+      : null;
   }
 
   ngOnInit(): void {
-    const saved = this.draft.get(this.date);
+    const saved = this.editId === null ? this.draft.get(this.date) : this.draft.getForEdit(this.editId);
     if (!saved) {
+      if (this.editId !== null) {
+        this.back(true);
+        return;
+      }
       void this.router.navigate(['/addExpense'], {
         queryParams: { date: isValidDate(this.date) ? this.date : dayjs().format('YYYY-MM-DD') },
         replaceUrl: true,
@@ -131,8 +139,15 @@ export class AddExpenseRemarkComponent implements OnInit, AfterViewInit, OnDestr
     }
   }
 
-  back(): void {
-    void this.router.navigate(['/addExpense'], { queryParams: { date: this.date } });
+  back(replaceUrl = false): void {
+    if (this.editId !== null) {
+      void this.router.navigate([this.editId ? '/editExpense' : '/'], {
+        queryParams: this.editId ? { id: this.editId } : undefined,
+        replaceUrl,
+      });
+      return;
+    }
+    void this.router.navigate(['/addExpense'], { queryParams: { date: this.date }, replaceUrl });
   }
 
   async done(): Promise<void> {
