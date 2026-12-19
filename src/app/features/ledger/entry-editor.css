@@ -3,29 +3,31 @@
 .pager button:disabled { opacity: .3; }
 .tag-window { overflow: hidden; border-radius: var(--round); }
 .tag-track { display: flex; transition: transform .2s ease-out; }
-.tag-page[inert] { height: 0; }
-.tag-page {
+.tag-page, .tag-status {
   display: grid;
-  align-content: start;
-  flex: 0 0 100%;
-  grid-template-columns: repeat(3,minmax(0, 1fr));
+  /* 載入中和末頁都保留三行，避免下方欄位移動。 */
+  grid-template-rows: repeat(3, 4rem);
   padding: 4px;
   gap: 4px;
   border-radius: var(--round);
   background: var(--surface);
   min-width: 0;
 }
+.tag-status > * { grid-row: 1 / -1; place-self: center; }
+.tag-page {
+  flex: 0 0 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .tag-page button {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: center;
   gap: 6px;
-  min-height: 64px;
   padding: 8px 4px;
   border-radius: 11px;
   font-size: .9rem;
   font-weight: 500;
-  overflow-wrap: anywhere;
 }
 .tag-page i { font-size: 1.1rem; color: var(--muted); }
 .tag-page button[aria-pressed="true"] {
@@ -39,5 +41,6 @@
   .tag-page button:not([aria-pressed="true"]):hover { background: var(--lift); }
 }
 @media (max-height: 680px) {
-  .tag-page button { min-height: 54px; gap: 3px; padding-block: 5px; }
+  .tag-page, .tag-status { grid-template-rows: repeat(3, 3.375rem); }
+  .tag-page button { gap: 3px; padding-block: 5px; }
 }

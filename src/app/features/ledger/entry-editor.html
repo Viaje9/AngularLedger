@@ -43,19 +43,15 @@
         </div>
       }
     </div>
-    @if (loadingTags()) {
-      <p class="notice" role="status">載入類別中…</p>
-    } @else if (tagLoadError()) {
-      <button class="text-action" (click)="reloadTags.emit()">類別載入失敗，點此重試</button>
-    } @else if (groups().length) {
+    @if (!loadingTags() && !tagLoadError() && groups().length) {
       <div class="tag-window" appSwipe (swipeLeft)="changePage(page()+1)" (swipeRight)="changePage(page()-1)">
         <div class="tag-track" [style.transform]="'translateX(-' + page()*100 + '%)'">
           @for (tags of groups(); track $index; let i = $index) {
             <div class="tag-page" [attr.inert]="page() === i ? null : ''">
               @for (tag of tags; track tag.id) {
-                <button type="button" [attr.aria-pressed]="tag.id === tagId()" (click)="chooseTag(tag.id)">
+                <button type="button" [title]="tag.tagName" [attr.aria-pressed]="tag.id === tagId()" (click)="chooseTag(tag.id)">
                   <i [ngClass]="tag.tagIconName" aria-hidden="true"></i>
-                  <span>{{ tag.tagName }}</span>
+                  <span class="max-w-full truncate">{{ tag.tagName }}</span>
                 </button>
               }
             </div>
@@ -63,9 +59,17 @@
         </div>
       </div>
     } @else {
-      <a class="text-action" routerLink="/setting/addTag" [queryParams]="{ kind: kind() }">
-        <i aria-hidden="true" class="fas fa-plus"></i>新增第一個{{ label }}類別
-      </a>
+      <div class="tag-status">
+        @if (loadingTags()) {
+          <p class="hint-text" role="status">載入類別中…</p>
+        } @else if (tagLoadError()) {
+          <button class="text-action" (click)="reloadTags.emit()">類別載入失敗，點此重試</button>
+        } @else {
+          <a class="text-action" routerLink="/setting/addTag" [queryParams]="{ kind: kind() }">
+            <i aria-hidden="true" class="fas fa-plus"></i>新增第一個{{ label }}類別
+          </a>
+        }
+      </div>
     }
 
     @if (!pending && !recurring) {

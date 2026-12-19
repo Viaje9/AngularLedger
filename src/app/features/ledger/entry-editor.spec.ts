@@ -79,6 +79,32 @@ describe('收支編輯頁', () => {
     expect(page.bankId()).toBe('bank');
   });
 
+  it('類別載入、重試和空清單保留原本的備註欄位，末頁不補空按鈕', async () => {
+    const { el, page, fixture } = await render('expense');
+    const remark = el.querySelector('.tag-window + button')!;
+    const reload = vi.fn();
+    page.reloadTags.subscribe(reload);
+    const update = (loading: boolean, failed: boolean) => {
+      fixture.componentRef.setInput('loadingTags', loading);
+      fixture.componentRef.setInput('tagLoadError', failed);
+      fixture.detectChanges();
+      expect(el.querySelector('.tag-status + button')).toBe(remark);
+    };
+    fixture.componentRef.setInput('groups', []);
+    update(true, false);
+    expect(el.querySelector('.tag-status [role="status"]')?.textContent).toContain('載入類別');
+    update(false, true);
+    el.querySelector<HTMLButtonElement>('.tag-status button')!.click();
+    expect(reload).toHaveBeenCalledTimes(1);
+    update(false, false);
+    expect(el.querySelector('.tag-status a')?.textContent).toContain('新增第一個支出類別');
+
+    fixture.componentRef.setInput('groups', [[{ id: '甲', tagName: '餐飲', tagIconName: 'fas fa-tag' }]]);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.tag-page button')).toHaveLength(1);
+    expect(el.querySelector('.tag-window + button')).toBe(remark);
+  });
+
   it('收入有來源欄位，編輯時顯示刪除收入，儲存中不重送', async () => {
     const { el, page, fixture, submit } = await render('income');
     const save = vi.fn();
