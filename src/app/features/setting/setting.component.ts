@@ -23,6 +23,9 @@ export class SettingComponent {
 
   logout() {
     this.modalService.openConfirm({
+      title: '登出',
+      okText: '登出',
+      destructive: true,
       content: '確定要登出嗎？',
       onOk: () => this.auth.logout(),
     });
@@ -30,6 +33,8 @@ export class SettingComponent {
 
   getExpenses() {
     this.modalService.openConfirm({
+      title: '儲存支出備註',
+      okText: '儲存',
       content: '將支出中的備註存成常用備註嗎？',
       onOk: () => {
         this.preferences.saveExpenseDescriptions()

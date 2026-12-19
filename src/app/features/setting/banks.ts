@@ -16,7 +16,6 @@ import {
 import { SharedModule } from '../../shared/shared.module';
 
 const labels = { expense: '支出', income: '收入', transfer: '轉帳', adjust: '調整' };
-const colors = ['#00877a', '#009768', '#ca3544', '#186aba', '#7454ad', '#ad640c'];
 const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const taipeiDay = (ms: number) => new Date(ms + 28800000).toISOString().slice(0, 10);
 type Action = '新增銀行' | '編輯銀行' | '刪除銀行' | '手動調整';
@@ -60,7 +59,6 @@ export class Banks {
     { label: '全部', kind: undefined },
     ...Object.entries(labels).map(([labelKey, label]) => ({ kind: labelKey as MovementKind, label })),
   ];
-  readonly colors = colors;
   readonly isTransfer = this.route.snapshot.routeConfig?.path === 'transfer';
   readonly origin = this.route.snapshot.queryParamMap.get('from');
   get date() {

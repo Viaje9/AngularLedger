@@ -1,0 +1,52 @@
+.dialog-body {
+  padding: 12px 20px calc(20px + var(--safe-bottom));
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  font: 400 1rem/1.55 var(--font);
+}
+.dialog-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 14px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.dialog-title .icon-action { margin-right: -10px; }
+.dialog-content {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.dialog-actions { display: flex; gap: var(--gap); margin-top: 20px; }
+.dialog-actions > * { flex: 1; }
+.ledger-modal .mat-mdc-dialog-surface { border-radius: 18px; background: var(--surface); }
+.cdk-overlay-container .mat-datepicker-content {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 18px;
+}
+.mat-datepicker-content .mat-calendar { font-family: var(--font); }
+.mat-datepicker-content .mat-datepicker-actions { padding: 10px 14px 14px; gap: 6px; }
+.mat-datepicker-content .date-range-action {
+  min-height: 44px;
+  min-width: 72px;
+  background: var(--lift);
+  border: 0;
+  color: white;
+  border-radius: 10px;
+}
+.mat-datepicker-content .date-range-action:last-child { background: var(--brand); }
+@media (max-width: 639px) {
+  .cdk-overlay-pane.ledger-modal { align-self: end; }
+  .ledger-modal .mat-mdc-dialog-surface { border-radius: 18px 18px 0 0; }
+}
+@media (min-width: 640px) {
+  .dialog-body { padding: 18px 24px 24px; }
+}

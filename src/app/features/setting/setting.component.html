@@ -1,74 +1,57 @@
-<div class="bg-gray-800 text-white h-dvh">
-  <div class="py-4">
-    <div class="flex justify-between items-center px-4 mb-4">
-      <button routerLink="/" class="text-white">
-        <i class="fas fa-arrow-left"></i>
-      </button>
-      <h1 class="text-lg font-semibold">設定</h1>
-      <div></div>
+<main class="page">
+  <app-page-header title="設定" backTo="/" backLabel="返回總覽" />
+  <div class="page-body">
+    <h2 class="section-meta">帳務管理</h2>
+    <div class="ledger-list">
+      <a routerLink="./banks" class="ledger-row">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-university"></i></span>
+        <span class="row-copy row-title">銀行帳戶</span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </a>
+      <a routerLink="/recurring" class="ledger-row">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-redo"></i></span>
+        <span class="row-copy row-title">定期收支</span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </a>
+      <a routerLink="./budget" [state]="{ from: 'setting' }" class="ledger-row">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-piggy-bank"></i></span>
+        <span class="row-copy row-title">預算編列</span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </a>
     </div>
-    <div class="space-y-2">
-      <button routerLink="./banks" class="flex w-full items-center justify-between px-4 py-3 bg-gray-700">
-        <span>銀行帳戶</span><span>&gt;</span>
-      </button>
-      <button routerLink="/recurring" class="flex w-full items-center justify-between px-4 py-3 bg-gray-700">
-        <span>定期收支</span><span>&gt;</span>
-      </button>
-      <div
-        routerLink="./budget"
-        class="flex items-center justify-between px-4 py-3 bg-gray-700"
-      >
-        <div class="flex items-center">
-          <span> 預算編列 </span>
-        </div>
-        <span> &gt; </span>
-      </div>
-      <div
-        routerLink="./tagsManage"
-        class="flex items-center justify-between px-4 py-3 bg-gray-700"
-      >
-        <div class="flex items-center">
-          <span> 類別管理 </span>
-        </div>
-        <span> &gt; </span>
-      </div>
-      <div class="flex items-center justify-between px-4 py-3 bg-gray-700">
-        <div class="flex items-center">
-          <span> 匯出檔案 </span>
-        </div>
-        <span> &gt; </span>
-      </div>
-      <div class="flex items-center justify-between px-4 py-3 bg-gray-700">
-        <div class="flex items-center">
-          <span> 聯絡我們 </span>
-        </div>
-        <span> &gt; </span>
-      </div>
-      <div
-        class="flex items-center justify-between px-4 py-3 bg-gray-700"
-        (click)="getExpenses()"
-      >
-        <div class="flex items-center">
-          <span> 儲存支出備註 </span>
-        </div>
-        <span> &gt; </span>
-      </div>
-      <div
-        class="flex items-center justify-between px-4 py-3 bg-gray-700"
-        (click)="logout()"
-      >
-        <div class="flex items-center">
-          <span> 登出 </span>
-        </div>
-        <span> &gt; </span>
-      </div>
-      <div class="flex items-center justify-between px-4 py-3 bg-gray-700">
-        <div class="flex items-center">
-          <span> 版本 </span>
-        </div>
-        <span> {{ version }} </span>
-      </div>
 
+    <h2 class="section-meta">記帳偏好</h2>
+    <div class="ledger-list">
+      <a routerLink="./tagsManage" class="ledger-row">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-tags"></i></span>
+        <span class="row-copy row-title">類別管理</span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </a>
+      <button class="ledger-row" (click)="getExpenses()">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-pen"></i></span>
+        <span class="row-copy">
+          <span class="row-title">儲存支出備註</span>
+          <span class="row-sub">將已有的支出備註加入常用清單</span>
+        </span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </button>
     </div>
+
+    <h2 class="section-meta">其他</h2>
+    <div class="ledger-list" data-tone="neutral">
+      <div class="ledger-row">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-file-export"></i></span>
+        <span class="row-copy">匯出檔案</span><span class="hint-text">尚未開放</span>
+      </div>
+      <div class="ledger-row">
+        <span class="row-icon"><i aria-hidden="true" class="far fa-envelope"></i></span>
+        <span class="row-copy">聯絡我們</span><span class="hint-text">尚未開放</span>
+      </div>
+      <button class="ledger-row" (click)="logout()" data-tone="expense">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-sign-out-alt"></i></span>
+        <span class="row-copy tone-text">登出</span>
+      </button>
+    </div>
+    <p class="hint-text mt-6 text-center">Angular Ledger　版本 {{ version }}</p>
   </div>
-</div>
+</main>

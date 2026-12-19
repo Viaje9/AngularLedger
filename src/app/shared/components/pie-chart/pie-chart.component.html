@@ -1,9 +1,10 @@
-<svg class="mx-auto w-full max-w-md" viewBox="-200 -200 400 400" role="img"
-     [attr.aria-label]="'支出分類統計，總額 ' + total()" fill="white"
-     text-anchor="middle" dominant-baseline="middle">
+<svg viewBox="-168 -168 336 336" role="img" [attr.aria-label]="'支出分類統計，總額 ' + total()"
+  fill="currentColor" text-anchor="middle" dominant-baseline="middle">
   @for (item of slices(); track item.id) {
-    <path class="slice" [attr.d]="item.path" [attr.fill]="item.color" stroke="white" />
-    <text [attr.x]="item.x" [attr.y]="item.y" font-size="17">{{ $index }}</text>
+    <path class="slice" [attr.d]="item.path" [attr.fill]="item.color">
+      <title>{{ item.label }}</title>
+    </path>
   }
-  <text class="centerText" [attr.font-size]="totalFontSize()">{{ total() }}</text>
+  <text class="caption" y="-23" font-size="20">支出總額</text>
+  <text class="centerText" y="19" [attr.font-size]="totalFontSize()">{{ total() }}</text>
 </svg>

@@ -1,7 +1,8 @@
-<section class="text-gray-100 bg-gray-900 min-h-dvh flex items-center justify-center p-6">
-  <div class="max-w-sm w-full rounded-lg bg-gray-800 p-8 text-center">
-    <h1 class="text-2xl font-semibold mb-4">Angular Ledger</h1>
-    <p class="mb-6">{{ auth.message }}</p>
-    <button class="bg-indigo-600 rounded px-6 py-3" (click)="onLogin()">重新檢查登入</button>
-  </div>
-</section>
+<main class="page grid place-items-center page-body">
+  <section class="signin">
+    <span class="row-icon"><i class="fas fa-wallet" aria-hidden="true"></i></span>
+    <h1>Angular Ledger</h1>
+    <p class="hint-text" role="status">{{ auth.message }}</p>
+    <button class="action-btn" (click)="onLogin()">重新檢查登入</button>
+  </section>
+</main>

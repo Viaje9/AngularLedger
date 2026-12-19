@@ -1,0 +1,70 @@
+:host { display: block; }
+.day-view {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.day-head {
+  color: white;
+  background: var(--band);
+}
+.day-tools, .date-tools, .day-date {
+  display: flex;
+  align-items: center;
+}
+.day-tools {
+  justify-content: space-between;
+  padding: calc(9px + env(safe-area-inset-top, 0px)) var(--gutter) 9px;
+  background: rgb(0 0 0 / .1);
+}
+.bell { position: relative; font-size: 1.2rem; margin-left: -6px; }
+.bell span {
+  position: absolute;
+  right: -3px;
+  top: 0;
+  border-radius: 12px;
+  padding: 0 5px;
+  font: 700 .75rem/18px var(--font);
+  min-width: 18px;
+  background: #fff;
+  color: var(--band);
+}
+.add { background: #0003; }
+.day-date {
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.date-tools .icon-action { font-size: .8rem; }
+.day-body { flex: 1 1 0; overflow-y: auto; padding-bottom: 16px; }
+.due { margin-bottom: 12px; background: #343443; }
+.day-links { display: flex; align-items: center; padding-block: 5px; }
+.day-links a {
+  flex: 1;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: .9375rem;
+}
+.day-links a i:first-child { color: var(--link); }
+.day-links a:first-child { position: relative; }
+.day-links a:first-child::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  height: 20px;
+  border-right: 1px solid var(--line);
+}
+@media (max-width: 379px) {
+  .day-date { font-size: 1.12rem; gap: 7px; padding: 0; }
+  .date-tools .icon-action { width: 36px; }
+}
+@media (max-height: 550px) {
+  .day-tools { padding-block: 2px; }
+  .day-head .summary-band { padding-block: 4px; }
+  .day-head .summary-value strong { font-size: 1.7rem; }
+}

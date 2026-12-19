@@ -1,18 +1,17 @@
-:host {
-  display: block;
+.filters { display: grid; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.selects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+select {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: .9375rem;
+  padding-inline: 10px;
+  color: var(--text);
+  background-color: var(--surface);
 }
-
-.wrapper {
-  overflow-y: auto;
-  touch-action: pan-y !important;
+@media (max-height: 560px) {
+  .page-sticky { position: static; }
 }
-
-.mat-custom > .mat-date-range-input {
-  display: flex;
+@media (max-width: 360px) {
+  select { font-size: .875rem; }
 }
-
-
-::ng-deep .mat-custom .mat-date-range-input-separator {
-  color: white;
-}
-

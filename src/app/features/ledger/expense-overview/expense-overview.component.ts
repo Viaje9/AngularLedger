@@ -6,7 +6,7 @@ import { LoaderService } from '@src/app/core/services/loader.service';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
 import dayjs from 'dayjs/esm';
-import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
+import { DayOverview } from '../day-overview';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { isValidDate } from '@src/app/utils/validator';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
@@ -16,7 +16,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
     selector: 'app-expense-overview',
     imports: [
         SharedModule,
-        AngularMaterialDatepickerModule,
+        DayOverview,
     ],
     templateUrl: './expense-overview.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -171,10 +171,6 @@ export class ExpenseOverviewComponent implements OnInit {
   onDateChange() {
     this.getExpenseList()
     this.countBudget()
-  }
-
-  formateDate(date: Date) {
-    return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`
   }
 
   getExpenseList() {

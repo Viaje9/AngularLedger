@@ -1,168 +1,111 @@
-import { CommonModule } from '@angular/common';
-import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { LedgerService } from '@src/app/core/services/ledger.service';
-import { TransactionType } from '@src/app/core/models/transaction-type.model';
-import { AddTagStatus, AddTagStatusEnum } from './add-tag.model';
+import type { TransactionType } from '@src/app/core/models/transaction-type.model';
+import { SharedModule } from '@src/app/shared/shared.module';
+import { type AddTagInitDataType, AddTagStatusEnum } from './add-tag.model';
 
 @Component({
-    selector: 'app-add-tag',
-    imports: [
-        CommonModule,
-        RouterModule,
-        FormsModule
-    ],
-    templateUrl: './add-tag.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './add-tag.component.css'
+  selector: 'app-add-tag',
+  imports: [SharedModule],
+  templateUrl: './add-tag.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './add-tag.component.css',
 })
-export class AddTagComponent implements OnInit {
+export class AddTagComponent {
+  selectedTag = '';
+  tagname = '';
+  docId = '';
+  transactionType: TransactionType = 'expense';
+  error = '';
+  private lastSort = 0;
 
-  selectedTag = ''
-  tagname = ''
-  lastSort = 0
-  docId = ''
-  transactionType!: TransactionType
-  tagStatus!: AddTagStatus
-
-  tagList = [
-    'fas fa-bread-slice',
-    'fas fa-tshirt',
-    'fas fa-candy-cane',
-    'fas fa-bus',
-    'fas fa-shopping-cart',
-    'fas fa-coffee',
-    'fas fa-headphones',
-    'fas fa-utensils',
-    'fas fa-book',
-    'fas fa-hospital',
-    'fas fa-tag',
-    'fas fa-phone',
-    'fas fa-user',
-    'fas fa-home',
-    'fas fa-hamburger',
-    'far fa-credit-card',
-    'fas fa-gift',
-    'fas fa-hand-holding-heart',
-    'fas fa-landmark',
-    'fas fa-comment-dollar',
-    'fas fa-wine-glass-alt',
-    'fas fa-store',
-  ]
-
+  readonly icons = [
+    ['fas fa-bread-slice', '麵包'], ['fas fa-tshirt', '衣服'], ['fas fa-candy-cane', '糖果'],
+    ['fas fa-bus', '公車'], ['fas fa-shopping-cart', '購物車'], ['fas fa-coffee', '咖啡'],
+    ['fas fa-headphones', '耳機'], ['fas fa-utensils', '餐具'], ['fas fa-book', '書籍'],
+    ['fas fa-hospital', '醫院'], ['fas fa-tag', '標籤'], ['fas fa-phone', '電話'],
+    ['fas fa-user', '個人'], ['fas fa-home', '房屋'], ['fas fa-hamburger', '漢堡'],
+    ['far fa-credit-card', '信用卡'], ['fas fa-gift', '禮物'], ['fas fa-hand-holding-heart', '愛心'],
+    ['fas fa-landmark', '銀行'], ['fas fa-comment-dollar', '金錢'], ['fas fa-wine-glass-alt', '酒杯'],
+    ['fas fa-store', '商店'],
+  ];
 
   constructor(
     private router: Router,
-    private loaderService: LoaderService,
-    private route: ActivatedRoute,
-    private ledgerService: LedgerService,
-    private modalService: ModalService,
+    private loader: LoaderService,
+    route: ActivatedRoute,
+    private ledger: LedgerService,
+    private modal: ModalService,
   ) {
-    const initData = this.route.snapshot.data['data']
-    this.tagStatus = initData.tagStatus
-    if (initData.tagStatus === AddTagStatusEnum.Edit) {
-      this.docId = initData.docId
-      this.lastSort = initData.lastSort
-      this.transactionType = initData.transactionType
-      this.selectedTag = initData.selectedTag
-      this.tagname = initData.tagName
-    } else if (initData.tagStatus === AddTagStatusEnum.Add) {
-      this.transactionType = initData.transactionType
-      this.lastSort = initData.lastSort
-    } else {
-      this.router.navigateByUrl('/setting/tagsManage');
+    const data: AddTagInitDataType = route.snapshot.data['data'];
+    if (!data) {
+      this.back();
+      return;
+    }
+    this.transactionType = data.transactionType;
+    this.lastSort = data.lastSort;
+    if (data.tagStatus === AddTagStatusEnum.Edit && 'docId' in data) {
+      this.docId = data.docId;
+      this.selectedTag = data.selectedTag;
+      this.tagname = data.tagName;
+      if (this.selectedTag && !this.icons.some(([icon]) => icon === this.selectedTag)) {
+        this.icons.push([this.selectedTag, '原有圖示']);
+      }
     }
   }
 
-
-  ngOnInit(): void { }
-
-  onClickTag(tag: string) {
-    if (this.selectedTag === tag) {
-      this.selectedTag = '';
-      return
-    }
-    this.selectedTag = tag;
+  back() {
+    void this.router.navigateByUrl('/setting/tagsManage', {
+      state: { transactionType: this.transactionType },
+    });
   }
 
-  onClickAddTag() {
-    const tagName = this.tagname.trim()
+  async save() {
+    const tagName = this.tagname.trim();
     if (!tagName || !this.selectedTag) {
-      alert('Tag name is empty')
-      return
+      this.error = !tagName ? '請輸入類別名稱。' : '請選擇一個圖示。';
+      return;
     }
-    if (!this.selectedTag) {
-      alert('Tag icon is empty')
-      return
-    }
-    this.addTag(tagName, this.selectedTag)
-  }
-
-  async addTag(tagName: string, tagIconName: string) {
-    this.loaderService.start()
-
-    if (this.tagStatus === AddTagStatusEnum.Add) {
-      try {
-        await this.ledgerService.addTagDoc({
-        tagName,
-        tagIconName,
-        sort: this.lastSort,
-        transactionType: this.transactionType
-        })
-        this.router.navigateByUrl('/setting/tagsManage', {
-          state: {
-            transactionType: this.transactionType
-          }
-        })
-      } catch {
-        alert('新增標籤失敗')
-      } finally {
-        this.loaderService.stop()
-      }
-
-    } else if (this.tagStatus === AddTagStatusEnum.Edit) {
-      try {
-        await this.ledgerService.updateTagDoc(this.docId, tagIconName, tagName)
-          this.router.navigateByUrl('/setting/tagsManage', {
-            state: {
-              transactionType: this.transactionType
-            }
-          })
-      } catch {
-        alert('修改標籤失敗')
-      } finally {
-        this.loaderService.stop()
-      }
-    } else {
-      this.loaderService.stop()
-    }
-  }
-
-  onClickRemoveTag() {
-    if (this.tagStatus !== AddTagStatusEnum.Edit) return
-    this.modalService.openConfirm({
-      content: '封存後不會刪除舊記帳，確定封存這個標籤嗎？',
-      onOk: () => { void this.archiveTag() },
-    })
-  }
-
-  private async archiveTag() {
-    if (this.tagStatus === AddTagStatusEnum.Add) {
-      return
-    } else if (this.tagStatus === AddTagStatusEnum.Edit) {
-      this.loaderService.start()
-      await this.ledgerService.removeTagDoc(this.docId).then(() => {
-        this.router.navigateByUrl('/setting/tagsManage', {
-          state: {
-            transactionType: this.transactionType
-          }
+    this.loader.start();
+    try {
+      if (this.docId) {
+        await this.ledger.updateTagDoc(this.docId, this.selectedTag, tagName);
+      } else {
+        await this.ledger.addTagDoc({
+          tagName, tagIconName: this.selectedTag, sort: this.lastSort, transactionType: this.transactionType,
         });
-      }).catch(error => {
-        alert('封存標籤失敗');
-      }).finally(() => this.loaderService.stop())
+      }
+      this.back();
+    } catch {
+      this.error = '無法儲存類別，請再試一次。';
+    } finally {
+      this.loader.stop();
+    }
+  }
+
+  confirmArchive() {
+    if (!this.docId) return;
+    void this.modal.openConfirm({
+      title: '封存類別',
+      content: '封存後會保留過去的記帳紀錄。之後可在類別管理中恢復。',
+      okText: '確認封存',
+      destructive: true,
+      onOk: () => void this.archive(),
+    });
+  }
+
+  private async archive() {
+    this.loader.start();
+    try {
+      await this.ledger.removeTagDoc(this.docId);
+      this.back();
+    } catch {
+      this.error = '無法封存類別，請再試一次。';
+    } finally {
+      this.loader.stop();
     }
   }
 }

@@ -2,9 +2,13 @@ import { Component, computed, input } from '@angular/core';
 import type { PieChartItem } from '@src/app/core/models/pie-chart-item.model';
 import { arc, pie, type PieArcDatum } from 'd3-shape';
 
-const layout = pie<PieChartItem>().sort(null).padAngle(0.1).value(item => item.value);
-const slice = arc<PieArcDatum<PieChartItem>>().outerRadius(160).innerRadius(80);
-const label = arc<PieArcDatum<PieChartItem>>().outerRadius(180).innerRadius(180);
+const layout = pie<PieChartItem>().sort(null).value(item => item.value);
+const slice = arc<PieArcDatum<PieChartItem>>().outerRadius(158).innerRadius(114);
+const colors = ['#739fff', '#4ed3bd', '#ffc472', '#bc9bff', '#fb8297', '#63d0ff', '#aed579', '#ee93d5'];
+
+export function categoryColor(index: number) {
+  return colors[index] ?? `hsl(${(index * 137.5) % 360}, 68%, 70%)`;
+}
 
 @Component({
   selector: 'app-pie-chart',
@@ -14,21 +18,17 @@ const label = arc<PieArcDatum<PieChartItem>>().outerRadius(180).innerRadius(180)
 export class PieChartComponent {
   readonly pieChartItems = input.required<PieChartItem[]>();
 
-  readonly slices = computed(() => layout(this.pieChartItems()).map(item => {
-    const [x, y] = label.centroid(item);
-    return {
-      id: item.data.id,
-      path: slice(item),
-      color: `hsl(${(225 + item.index * 35) % 360}, 60%, 55%)`,
-      x, y,
-    };
-  }));
+  readonly slices = computed(() => layout(this.pieChartItems()).map(item => ({
+    id: item.data.id,
+    label: item.data.label,
+    path: slice(item),
+    color: categoryColor(item.index),
+  })));
 
   readonly total = computed(() => {
     const minor = this.pieChartItems().reduce((sum, item) => sum + Math.round(item.value * 100), 0);
-    return `$ ${minor / 100}`;
+    return `$ ${(minor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
   });
 
-  // Reserve padding inside the 160-unit hole for the currency symbol and decimals.
-  readonly totalFontSize = computed(() => Math.min(32, 140 / (0.62 * this.total().length)));
+  readonly totalFontSize = computed(() => Math.min(36, 199 / (0.6 * this.total().length)));
 }

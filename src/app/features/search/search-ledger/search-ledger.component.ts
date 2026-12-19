@@ -1,207 +1,95 @@
-import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, type OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LedgerItem } from '@src/app/core/models/ledger-item.model';
+import type { LedgerItem } from '@src/app/core/models/ledger-item.model';
+import type { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LoaderService } from '@src/app/core/services/loader.service';
-import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
 import { SharedModule } from '@src/app/shared/shared.module';
-import dayjs from 'dayjs/esm';
-import { TagInfo } from '@src/app/core/models/tag.model';
 import { isValidDate } from '@src/app/utils/validator';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import dayjs from 'dayjs/esm';
+import { DateRange, ledgerRange } from '../date-range';
+import { ExpenseResults } from '../expense-results';
 
 @Component({
-    selector: 'app-search-ledger',
-    imports: [
-        SharedModule,
-        AngularMaterialDatepickerModule,
-    ],
-    templateUrl: './search-ledger.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './search-ledger.component.scss'
+  selector: 'app-search-ledger',
+  imports: [SharedModule, DateRange, ExpenseResults],
+  templateUrl: './search-ledger.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './search-ledger.component.scss',
 })
 export class SearchLedgerComponent implements OnInit {
-
-  rangeList: LedgerItem[] = []
-  rawRangeList: LedgerItem[] = []
-  private rangeRequestId = 0
-
-  tagList: TagInfo[] = []
-
-  range = new FormGroup({
-    start: new FormControl<Date | null>(null, [Validators.required]),
-    end: new FormControl<Date | null>(null, [Validators.required]),
-  });
-
-  selectedTagId = ''
-  selectedSortOption = 'dateDesc'
-
-  searchText = ''
-
-  timeRanges = [
-    { value: '1m', label: '一個月' },
-    { value: '3m', label: '三個月' },
-    { value: '1y', label: '一年' },
-    { value: '3y', label: '三年' },
-    { value: '5y', label: '五年' }
-  ];
-  selectedTimeRange = '1m';
-
-  get dayjs() {
-    return dayjs
-  }
+  readonly range = ledgerRange();
+  rangeList: LedgerItem[] = [];
+  tagList: TagInfo[] = [];
+  selectedTagId = '';
+  selectedSortOption = 'dateDesc';
+  searchText = '';
+  failed = false;
+  loading = false;
+  private rawRangeList: LedgerItem[] = [];
+  private rangeRequestId = 0;
+  private readonly statistics?: Record<string, unknown>;
 
   constructor(
     private router: Router,
     private loaderService: LoaderService,
     private ledgerService: LedgerService,
-    private activatedRoute: ActivatedRoute,
-    private _snackBar: MatSnackBar
+    route: ActivatedRoute,
   ) {
-
-    const startDateString = this.activatedRoute.snapshot.queryParams['startDate']
-    const endDateString = this.activatedRoute.snapshot.queryParams['endDate']
-
-    if (isValidDate(startDateString)) {
-      this.range.controls.start.setValue(dayjs(startDateString, 'YYYY-MM-DD').toDate())
-    }
-
-    if (isValidDate(endDateString)) {
-      this.range.controls.end.setValue(dayjs(endDateString, 'YYYY-MM-DD').toDate())
-    }
-
+    this.statistics = router.currentNavigation()?.extras.state?.['statistics'];
+    const { startDate, endDate } = route.snapshot.queryParams;
+    const end = isValidDate(endDate) ? dayjs(endDate) : dayjs().startOf('day');
+    const start = isValidDate(startDate) ? dayjs(startDate) : end.subtract(1, 'month');
+    this.range.setValue({ start: start.toDate(), end: end.toDate() });
   }
 
-  onTimeRangeChange() {
-    const endDate = new Date();
-    let startDate = new Date();
+  ngOnInit() {
+    this.getRangeItems();
+  }
 
-    switch (this.selectedTimeRange) {
-      case '1m':
-        startDate.setMonth(startDate.getMonth() - 1);
-        break;
-      case '3m':
-        startDate.setMonth(startDate.getMonth() - 3);
-        break;
-      case '1y':
-        startDate.setFullYear(startDate.getFullYear() - 1);
-        break;
-      case '3y':
-        startDate.setFullYear(startDate.getFullYear() - 3);
-        break;
-      case '5y':
-        startDate.setFullYear(startDate.getFullYear() - 5);
-        break;
-    }
-
-    this.range.setValue({
-      start: startDate,
-      end: endDate
+  back() {
+    void this.router.navigateByUrl(this.statistics ? '/search/statisticsCharts' : '/', {
+      state: this.statistics,
     });
-
-    this.onDateChange();
-  }
-
-  ngOnInit(): void {
-    this.getRangeItems()
-  }
-
-
-  onClickBack() {
-    this.router.navigateByUrl('/');
-  }
-
-  onDateChange() {
-    if (this.range.valid) {
-      this.getRangeItems()
-    }
   }
 
   getRangeItems() {
-    const startDate = this.range.getRawValue().start
-    const endDate = this.range.getRawValue().end
-    if (startDate && endDate) {
-      const requestId = ++this.rangeRequestId
-      this.loaderService.start()
-      this.ledgerService.getRangeItems(startDate, endDate).then((list) => {
-        if (requestId !== this.rangeRequestId) return
-        this.rawRangeList = list
-        this.rangeList = list
-        this.tagList = list.map((item) => item.tagInfo).filter((tag, index, self) => self.findIndex((t) => t.id === tag.id) === index)
-        this.applySortAndFilter()
-      }).catch(() => {
-        if (requestId === this.rangeRequestId) this._snackBar.open('載入記帳資料失敗', '', { duration: 3000 })
-      })
-        .finally(() => this.loaderService.stop())
-    }
-  }
-
-  onTagChange() {
-    this.applySortAndFilter()
-  }
-
-  onSearchChange(rawSearchText: string) {
-    this.searchText = rawSearchText.trim()
-    this.applySortAndFilter()
-  }
-
-  clearSearch() {
-    this.searchText = ''
-    this.applySortAndFilter()
-  }
-
-  onSortChange() {
-    this.applySortAndFilter()
+    const { start, end } = this.range.getRawValue();
+    if (!start || !end || this.range.invalid) return;
+    const requestId = ++this.rangeRequestId;
+    this.failed = false;
+    this.loading = true;
+    this.loaderService.start();
+    this.ledgerService.getRangeItems(start, end).then(list => {
+      if (requestId !== this.rangeRequestId) return;
+      this.rawRangeList = list;
+      const tags = new Map(list.map(item => [item.tagId, item.tagInfo]));
+      this.tagList = [...tags.values()];
+      if (!tags.has(this.selectedTagId)) this.selectedTagId = '';
+      this.applySortAndFilter();
+    }).catch(() => {
+      if (requestId === this.rangeRequestId) this.failed = true;
+    }).finally(() => {
+      if (requestId === this.rangeRequestId) this.loading = false;
+      this.loaderService.stop();
+    });
   }
 
   applySortAndFilter() {
-    let filteredList = this.rawRangeList
-
-    // 應用標籤過濾
-    if (this.selectedTagId) {
-      filteredList = filteredList.filter((item) => item.tagId === this.selectedTagId)
-    }
-
-    // 應用搜索過濾
-    if (this.searchText) {
-      filteredList = filteredList.filter((item) => item.description.includes(this.searchText))
-    }
-
-    // 應用排序
+    const query = this.searchText.trim().toLocaleLowerCase();
+    const rows = this.rawRangeList.filter(item =>
+      (!this.selectedTagId || item.tagId === this.selectedTagId) &&
+      (!query || item.description.toLocaleLowerCase().includes(query)));
     switch (this.selectedSortOption) {
-      case 'dateDesc':
-        filteredList.sort((a, b) => b.date.getTime() - a.date.getTime())
-        break
-      case 'dateAsc':
-        filteredList.sort((a, b) => a.date.getTime() - b.date.getTime())
-        break
-      case 'priceDesc':
-        filteredList.sort((a, b) => parseFloat(b.price) - parseFloat(a.price))
-        break
-      case 'priceAsc':
-        filteredList.sort((a, b) => parseFloat(a.price) - parseFloat(b.price))
-        break
+      case 'dateDesc': rows.sort((a, b) => b.date.getTime() - a.date.getTime()); break;
+      case 'dateAsc': rows.sort((a, b) => a.date.getTime() - b.date.getTime()); break;
+      case 'priceDesc': rows.sort((a, b) => Number(b.price) - Number(a.price)); break;
+      case 'priceAsc': rows.sort((a, b) => Number(a.price) - Number(b.price)); break;
     }
-
-    this.rangeList = filteredList
+    this.rangeList = rows;
   }
 
   goToExpenseDate(date: Date) {
-    this.router.navigate(['/expenseOverview'], {
-      queryParams: {
-        date: dayjs(date).format('YYYY-MM-DD')
-      }
-    });
-  }
-
-  copyDesc(desc: string) {
-    navigator.clipboard.writeText(desc).catch()
-    this._snackBar.open('已複製所選文字！', '', {
-      panelClass: 'text-center',
-      duration: 1 * 1000,
-      horizontalPosition: 'center',
-      verticalPosition: 'top',
-    });
+    void this.router.navigate(['/expenseOverview'], { queryParams: { date: dayjs(date).format('YYYY-MM-DD') } });
   }
 }

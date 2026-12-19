@@ -1,76 +1,20 @@
-<div
-  class="bg-white dark:bg-gray-700 min-w-72 min-h-48 flex overflow-y-auto overflow-x-hidden justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full"
->
-  <div class="relative w-full max-w-2xl max-h-screen overflow-scroll">
-    <div class="relative bg-white rounded-lg shadow dark:bg-gray-700">
-      <div
-        class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600"
-      >
-        <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-          {{ title }}
-        </h3>
-        @if (showCrossBtn && showCancelBtn) {
-          <button
-            type="button"
-            (click)="cancel()"
-            class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
-            data-modal-hide="default-modal"
-          >
-            <svg
-              class="w-3 h-3"
-              aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 14 14"
-            >
-              <path
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-              />
-            </svg>
-            <span class="sr-only">Close modal</span>
-          </button>
-        }
-      </div>
-      <!-- Modal body -->
-      <div class="p-4 md:p-5 space-y-4 text-gray-900 dark:text-white min-h-20">
-        <p [innerHTML]="content"></p>
-
-        @if (contentTemplateRef) {
-          <ng-container *ngTemplateOutlet="contentTemplateRef"></ng-container>
-        }
-      </div>
-      <!-- Modal footer -->
-      <div
-        class="flex justify-center items-center p-4 md:p-5 border-t border-gray-200 rounded-b dark:border-gray-600"
-        [class]="{
-          'pb-10': fullScreen,
-        }"
-      >
-        <button
-          (click)="ok()"
-          type="button"
-          class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
-        >
-          {{ okText }}
-        </button>
-        @if (showCancelBtn) {
-          <button
-            (click)="cancel()"
-            type="button"
-            class="ms-3 text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-blue-300 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-600"
-          >
-            {{ cancelText }}
-          </button>
-        }
-      </div>
-    </div>
+<section class="dialog-body">
+  <div class="dialog-title">
+    <h2>{{ data.title || '通知' }}</h2>
+    @if (data.showCrossBtn !== false && data.showCancelBtn !== false) {
+      <button class="icon-action" type="button" aria-label="關閉" (click)="dialog.close(false)">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    }
   </div>
-</div>
-<div
-  class="fixed h-full w-full top-0 left-0 -z-10"
-  (click)="clickOutsideClose()"
-></div>
+  <div class="dialog-content">
+    @if (data.content) { <p>{{ data.content }}</p> }
+    @if (data.contentTemplateRef) { <ng-container *ngTemplateOutlet="data.contentTemplateRef"></ng-container> }
+  </div>
+  <div class="dialog-actions">
+    @if (data.showCancelBtn !== false) {
+      <button (click)="dialog.close(false)" type="button" class="action-btn secondary">{{ data.cancelText || '取消' }}</button>
+    }
+    <button (click)="dialog.close(true)" type="button" class="action-btn" [class.danger]="data.destructive">{{ data.okText || '確認' }}</button>
+  </div>
+</section>

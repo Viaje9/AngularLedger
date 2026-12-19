@@ -1,0 +1,105 @@
+@let expense = kind() === 'expense';
+@let label = expense ? '支出' : '收入';
+@let pending = schedule().pending(date(), kind());
+<main class="day-view" [attr.data-tone]="kind()">
+  <header class="day-head">
+    <div class="day-tools">
+        <button class="icon-action bell" routerLink="/pending" [queryParams]="{ from: kind() }" aria-label="待確認收支"
+          [attr.aria-description]="schedule().outstanding.length + ' 筆待確認'">
+        <i class="fas fa-bell" aria-hidden="true"></i>
+        @if (schedule().outstanding.length; as count) { <span>{{ count }}</span> }
+      </button>
+      <div class="date-tools">
+        <button class="icon-action" aria-label="前一天" (click)="previous.emit()"><i aria-hidden="true" class="fas fa-chevron-left"></i></button>
+        <button class="day-date" aria-label="選擇日期" [attr.aria-description]="date() | date:'yyyy/MM/dd'" (click)="picker.open()">
+          <i class="far fa-calendar-alt" aria-hidden="true"></i>{{ date() | date:'yyyy/MM/dd' }}
+        </button>
+        <input class="sr-only" matInput readonly tabindex="-1" aria-label="記帳日期"
+          [ngModel]="date()" [matDatepicker]="picker" (dateChange)="$event.value && selectDate.emit($event.value)" />
+        <mat-datepicker touchUi #picker></mat-datepicker>
+        <button class="icon-action" aria-label="後一天" (click)="next.emit()"><i aria-hidden="true" class="fas fa-chevron-right"></i></button>
+      </div>
+      <button class="icon-action add" [attr.aria-label]="'新增' + label" (click)="add.emit()">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="summary-band">
+      <div class="summary-label">
+        <h1>當日{{ label }}</h1>
+        @if (remaining(); as days) { <span>週期剩餘 {{ days }} 天</span> }
+      </div>
+      <div class="summary-value">
+        <span>TWD</span><strong [class.long-amount]="total() >= 10000000">{{ total() | number:'1.0-2' }}</strong>
+      </div>
+    </div>
+  </header>
+
+  <section #list class="day-body page-body" appSwipe (swipeLeft)="next.emit()" (swipeRight)="previous.emit()">
+    <div class="day-links">
+      <a routerLink="/setting/banks"><i aria-hidden="true" class="fas fa-university"></i>銀行帳戶<i aria-hidden="true" class="fas fa-chevron-right chevron"></i></a>
+      <a routerLink="/recurring" [queryParams]="{ date: date() | date:'yyyy-MM-dd' }">
+        <i aria-hidden="true" class="fas fa-redo"></i>定期收支<i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </a>
+    </div>
+    @if (schedule().error) {
+      <button class="text-action" (click)="retry.emit()">{{ schedule().error }}</button>
+    }
+    @if (pending.length) {
+      <div class="ledger-list due" data-tone="pending">
+        @for (p of pending; track p.id) {
+          <button class="ledger-row" [class.large-value]="p.value >= 10000000" [routerLink]="expense ? '/addExpense' : '/addIncome'"
+            [queryParams]="{date:p.due, confirm:p.id}">
+            <span class="row-icon"><i aria-hidden="true" class="far fa-clock"></i></span>
+            <span class="row-copy">
+              <span class="row-title">{{ p.name }}</span>
+              <span class="row-sub wait-text">待確認{{ p.bankName ? ' · ' + p.bankName : '' }}</span>
+            </span>
+            <span class="row-end">
+              <span class="money">{{ p.value ? (p.mode === '浮動金額' ? '約 $ ' : '$ ') + (p.value | number) : '未填金額' }}</span>
+            </span>
+            <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+          </button>
+        }
+      </div>
+    }
+    @if (entries().length) {
+      <div class="ledger-list">
+        @for (item of entries(); track item.id) {
+          <button class="ledger-row" [class.large-value]="+item.price >= 10000000" (click)="edit.emit(item)">
+            <span class="row-icon"><i [ngClass]="item.tagInfo.tagIconName" aria-hidden="true"></i></span>
+            <span class="row-copy">
+              <span class="row-title">{{ item.tagInfo.tagName }}</span>
+              @if (item.bankName || item.source || item.description) {
+                <span class="row-sub truncate">
+                  {{ item.bankName }}{{ item.bankName && (item.source || item.description) ? ' · ' : '' }}{{ item.source ? '來自 ' + item.source : item.description }}
+                </span>
+              }
+            </span>
+            <span class="row-end"><span class="money">$ {{ item.price | number }}</span></span>
+            <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+          </button>
+        }
+      </div>
+    } @else if (!pending.length && !schedule().loading) {
+      <div class="empty-state">
+        <i class="fas fa-receipt" aria-hidden="true"></i>
+        <p>這天還沒有{{ label }}紀錄</p>
+        <button class="text-action" (click)="add.emit()"><i aria-hidden="true" class="fas fa-plus"></i>記一筆{{ label }}</button>
+      </div>
+    }
+  </section>
+
+  <footer>
+    <ng-content />
+    <nav class="day-menu" aria-label="主要功能">
+      <button [attr.aria-current]="expense ? 'page' : null" (click)="!expense && changeKind.emit()">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>支出
+      </button>
+      <button [attr.aria-current]="!expense ? 'page' : null" (click)="expense && changeKind.emit()">
+        <i class="fas fa-arrow-down" aria-hidden="true"></i>收入
+      </button>
+      <button (click)="statistics.emit()"><i class="fas fa-chart-line" aria-hidden="true"></i>統計</button>
+      <button routerLink="/setting"><i class="fas fa-cog" aria-hidden="true"></i>設定</button>
+    </nav>
+  </footer>
+</main>

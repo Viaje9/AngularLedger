@@ -1,0 +1,9 @@
+.pending { display: flex; flex-direction: column; padding-bottom: 0; }
+.page-body { padding-bottom: calc(16px + var(--safe-bottom)); }
+.ledger-row[aria-pressed="true"] { background: #254774; }
+.ledger-row[aria-pressed="true"] .row-icon { color: var(--link); }
+.ledger-row[aria-pressed="false"] .row-icon { color: var(--muted); background: transparent; }
+.ledger-row:disabled { opacity: .65; }
+@media (max-width: 360px) {
+  .shortcut-row { padding-inline: 1px; }
+}

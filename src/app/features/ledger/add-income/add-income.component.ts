@@ -1,41 +1,33 @@
-import { BankField } from '@src/app/shared/components/bank-field';
-import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
-import { Component, ElementRef, TemplateRef, ViewChild, type OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { TagInfo } from '@src/app/core/models/tag.model';
 import { SharedModule } from '@src/app/shared/shared.module';
+import { EntryEditor } from '../entry-editor';
+import { repeatDraft } from '@src/app/recurring/repeat';
+import { Component, TemplateRef, ViewChild, type OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { TagInfo } from '@src/app/core/models/tag.model';
 import { StatusEnum, StatusType } from '../add-income/add-income.model';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
-import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 import { EditIncomeInitData } from './add-income.model';
 import dayjs from 'dayjs/esm';
 
 @Component({
     selector: 'app-add-income',
-    imports: [
-        SharedModule, BankField, RepeatComponent,
-    ],
+    imports: [EntryEditor, SharedModule],
     templateUrl: './add-income.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './add-income.component.css'
 })
 export class AddIncomeComponent implements OnInit {
-  @ViewChild('scrollTags') scrollTagsRef!: ElementRef;
-  @ViewChild('tagGroup') tagGroupRef!: ElementRef;
-  @ViewChild('templateRef') templateRef!: TemplateRef<any> | undefined;
-  @ViewChild('priceInput') priceInput!: ElementRef;
+  @ViewChild('templateRef') templateRef!: TemplateRef<unknown>;
 
   get StatusEnum() {
     return StatusEnum
   }
 
-  maxTagGroupPage = 0
   currentTagGroupPage = 0
-  translateFactor = 'translate(0, 0)'
   readonly repeat = repeatDraft('income');
-  price!: number;
+  price?: number;
 
   tagsGroup: TagInfo[][] = [];
 
@@ -45,6 +37,7 @@ export class AddIncomeComponent implements OnInit {
   source = '';
   selectedTagId = '';
   description = '';
+  draftDescription = '';
   date!: Date
   incomeStatus!: StatusType;
 
@@ -79,44 +72,8 @@ export class AddIncomeComponent implements OnInit {
       if (p.value) this.price = p.value;
       this.description = p.name;
       this.selectedTagId = p.archived ? '' : p.tagId;
-      this.currentTagGroupPage = Math.max(0,this.tagsGroup.findIndex(page => page.some(tag => tag.id === this.selectedTagId)));
-      this.translateFactor = `translate(-${this.currentTagGroupPage * 100}%, 0)`;
     }
-  }
-
-  ngAfterViewInit(): void {
-
-    if (!this.tagGroupRef) return;
-    const scrollWidth = this.scrollTagsRef.nativeElement.scrollWidth;
-    const tagGroupWidth = this.tagGroupRef.nativeElement.scrollWidth;
-    this.maxTagGroupPage = Math.ceil(scrollWidth / tagGroupWidth)
-
-  }
-
-  onSwipeRight(): void {
-    if (this.currentTagGroupPage > 0) {
-      this.currentTagGroupPage -= 1
-      const translate = this.currentTagGroupPage * 100
-      this.translateFactor = `translate(-${translate}%, 0)`
-    }
-  }
-
-  onSwipeLeft(): void {
-    if (this.currentTagGroupPage < this.maxTagGroupPage - 1) {
-      this.currentTagGroupPage += 1
-      const translate = this.currentTagGroupPage * 100
-      this.translateFactor = `translate(-${translate}%, 0)`
-    }
-  }
-
-  onTagClick(tagId: string) {
-    if (this.selectedTagId === tagId) {
-      this.selectedTagId = ''
-    } else {
-      this.priceInput.nativeElement.focus()
-      this.selectedTagId = tagId
-
-    }
+    this.currentTagGroupPage = Math.max(0, this.tagsGroup.findIndex(page => page.some(tag => tag.id === this.selectedTagId)));
   }
 
   onClickBack() {
@@ -142,11 +99,12 @@ export class AddIncomeComponent implements OnInit {
     if (this.repeat.pending || this.repeat.mode !== '不重複') {
       const tag = this.tagsGroup.flat().find(t => t.id === this.selectedTagId);
       if (!tag) return;
-      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName,
+      await this.repeat.save(this.price ?? 0, tag.id, this.description.trim() || tag.tagName,
         dayjs(this.date).format('YYYY-MM-DD'), this.bankId, this.source);
       return;
     }
 
+    if (this.price == null) return;
     this.saving = true;
     this.loaderService.start()
     try {
@@ -171,6 +129,7 @@ export class AddIncomeComponent implements OnInit {
       return
     }
 
+    if (this.price == null) return;
     this.saving = true;
     this.loaderService.start()
     try {
@@ -194,10 +153,10 @@ export class AddIncomeComponent implements OnInit {
   saveCheck() {
     const originalPrice = Number(this.route.snapshot.data['data']?.price)
     const validPrice = this.repeat.optionalPrice || Number.isFinite(this.price) &&
-      (this.price > 0 || (this.incomeStatus === StatusEnum.Edit && this.price === 0 && originalPrice === 0))
+      ((this.price ?? 0) > 0 || (this.incomeStatus === StatusEnum.Edit && this.price === 0 && originalPrice === 0))
     if (!this.selectedTagId || !validPrice) {
       this.modalService.openConfirm({
-        content: '請輸入金額與選擇標籤',
+        content: '請輸入金額並選擇類別',
         okText: '確認',
         showCancelBtn: false,
         outsideClose: true,
@@ -208,18 +167,20 @@ export class AddIncomeComponent implements OnInit {
   }
 
   onClickDescription() {
+    this.draftDescription = this.description;
     this.modalService.openConfirm({
-      title: "備註",
-      okText: '確認',
-      showCancelBtn: false,
+      title: '收入備註',
+      okText: '完成',
       outsideClose: true,
-      contentTemplateRef: this.templateRef
+      contentTemplateRef: this.templateRef,
+      onOk: () => { this.description = this.draftDescription; },
     });
   }
 
   onClickDelete() {
     this.modalService.openConfirm({
-      content: '確認刪除？',
+      title: '刪除收入', okText: '確認刪除', destructive: true,
+      content: '確定要刪除這筆收入嗎？',
       outsideClose: true,
       onOk: () => {
         this.doDelete()

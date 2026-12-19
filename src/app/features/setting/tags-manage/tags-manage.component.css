@@ -1,3 +1,20 @@
-:host {
-  display: block;
+.tags {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
 }
+.page-sticky + .page-body { flex: 1; padding-bottom: 16px; }
+.archived { margin-bottom: 16px; }
+.sortable {
+  gap: 0;
+  padding-block: 10px;
+  padding-right: 4px;
+  background: var(--surface);
+}
+.sortable .row-copy { padding-left: var(--gap); }
+.sortable button { color: var(--link); }
+.sortable button:disabled { opacity: .32; }
+.cdk-drag-handle { cursor: grab; color: var(--muted); }
+.cdk-drag-preview { border-radius: var(--round); box-shadow: 0 6px 20px #0005; }
+.cdk-drag-placeholder { opacity: .25; }
+.cdk-drop-list-dragging .sortable:not(.cdk-drag-placeholder) { transition: transform .18s; }

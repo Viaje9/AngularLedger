@@ -1,148 +1,109 @@
-import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Router } from '@angular/router';
 import { SharedModule } from '@src/app/shared/shared.module';
-import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { LoaderService } from '@src/app/core/services/loader.service';
-import { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
-import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
-import { TransactionType } from '@src/app/core/models/transaction-type.model';
-import { Observable, Subject, takeUntil } from 'rxjs';
-import { AddTagStatusEnum } from '../add-tag/add-tag.model';
+import type { TagInfo } from '@src/app/core/models/tag.model';
+import type { TransactionType } from '@src/app/core/models/transaction-type.model';
 
 @Component({
-    selector: 'app-tags-manage',
-    imports: [
-        SharedModule,
-        CdkDropList,
-        CdkDrag
-    ],
-    templateUrl: './tags-manage.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './tags-manage.component.css'
+  selector: 'app-tags-manage',
+  imports: [SharedModule, CdkDropList, CdkDrag, CdkDragHandle],
+  templateUrl: './tags-manage.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './tags-manage.component.css',
 })
-export class TagsManageComponent implements OnInit {
-
-  get TransactionTypeEnum() {
-    return TransactionTypeEnum
-  }
-
-  transactionType: TransactionType = this.TransactionTypeEnum.Expense
-
-  private readonly destroy$ = new Subject();
-  tagList$!: Observable<TagInfo[]>
-
+export class TagsManageComponent {
+  transactionType: TransactionType = 'expense';
   tagList: TagInfo[] = [];
   archivedTagList: TagInfo[] = [];
   showArchived = false;
-  keepTagList: TagInfo[] = [];
-  isDrop = false;
+  sorting = false;
+  error = '';
+  loading = false;
+  private original: TagInfo[] = [];
 
   constructor(
     private router: Router,
-    private loaderService: LoaderService,
-    private ledgerService: LedgerService
+    private loader: LoaderService,
+    private ledger: LedgerService,
   ) {
-    this.transactionType = this.router?.currentNavigation()?.extras.state?.['transactionType'] || this.TransactionTypeEnum.Expense
-    this.onChangeTransactionType(this.transactionType)
+    const type = router.currentNavigation()?.extras.state?.['transactionType'];
+    void this.load(type === 'income' ? 'income' : 'expense');
   }
 
-  ngOnInit(): void {
-  }
-
-  onChangeTransactionType(type: TransactionType) {
-    this.loaderService.start()
-    this.destroy$.next(true);
-    this.transactionType = type
-
-    this.ledgerService.getTagList(this.transactionType, true).then((data) => {
-      this.loaderService.stop()
-      this.tagList = data.filter(tag => tag.archivedAtMs === null)
-      this.archivedTagList = data.filter(tag => tag.archivedAtMs !== null)
-    }).catch(() => {
-      alert('載入標籤失敗')
-    }).finally(() => {
-      this.loaderService.stop()
-    })
+  async load(type: TransactionType) {
+    if (this.sorting || this.loading) return;
+    this.transactionType = type;
+    this.showArchived = false;
+    this.error = '';
+    this.loading = true;
+    this.loader.start();
+    try {
+      const data = await this.ledger.getTagList(type, true);
+      this.tagList = data.filter(tag => tag.archivedAtMs == null);
+      this.archivedTagList = data.filter(tag => tag.archivedAtMs != null);
+    } catch {
+      this.tagList = [];
+      this.archivedTagList = [];
+      this.error = '無法載入類別，請再試一次。';
+    } finally {
+      this.loading = false;
+      this.loader.stop();
+    }
   }
 
   async restoreTag(id: string) {
-    this.loaderService.start()
+    this.loader.start();
     try {
-      await this.ledgerService.restoreTagDoc(id)
-      this.onChangeTransactionType(this.transactionType)
+      await this.ledger.restoreTagDoc(id);
+      await this.load(this.transactionType);
     } catch {
-      alert('恢復標籤失敗')
+      this.error = '無法恢復類別，請再試一次。';
     } finally {
-      this.loaderService.stop()
+      this.loader.stop();
     }
   }
 
-
-  goToEditTag(id: string) {
-    this.router.navigate(['/setting/addTag'], {
-      queryParams: { id },
-      state: {
-        docId: id,
-        transactionType: this.transactionType,
-        tagStatus: AddTagStatusEnum.Edit
-      }
-    })
+  editTag(id?: string) {
+    void this.router.navigate(['/setting/addTag'], {
+      queryParams: id ? { id } : { kind: this.transactionType },
+      state: { transactionType: this.transactionType },
+    });
   }
 
-  onClickAddTag() {
-    this.router.navigate(['/setting/addTag'], {
-      queryParams: { kind: this.transactionType },
-      state: {
-        transactionType: this.transactionType,
-        tagStatus: AddTagStatusEnum.Add
-      }
-    })
+  startSorting() {
+    this.showArchived = false;
+    this.original = this.tagList;
+    this.sorting = true;
+    this.error = '';
   }
 
-  doDropList() {
-    if (!this.isDrop) {
-      this.keepTagList = structuredClone(this.tagList)
-      this.isDrop = true
-    } else {
-      this.tagList = this.keepTagList
-      this.isDrop = false
+  cancelSorting() {
+    this.tagList = this.original;
+    this.original = [];
+    this.sorting = false;
+    this.error = '';
+  }
+
+  move(from: number, to: number) {
+    if (!this.sorting || from === to || to < 0 || to >= this.tagList.length) return;
+    const next = [...this.tagList];
+    moveItemInArray(next, from, to);
+    this.tagList = next.map((tag, sort) => ({ ...tag, sort }));
+  }
+
+  async saveOrder() {
+    this.loader.start();
+    try {
+      await this.ledger.updateTagsSort(this.tagList);
+      this.original = [];
+      this.sorting = false;
+    } catch {
+      this.error = '無法儲存排序，請再試一次。';
+    } finally {
+      this.loader.stop();
     }
-  }
-
-  dropTag(event: CdkDragDrop<string[]>) {
-
-    const deepCopyTagList = structuredClone(this.tagList)
-
-    // 從原數組中取出要移動的元素
-    const movedTag = deepCopyTagList[event.previousIndex];
-
-    // 創建一個不包含該元素的新數組
-    const arrayWithoutElement = [
-      ...deepCopyTagList.slice(0, event.previousIndex),
-      ...deepCopyTagList.slice(event.previousIndex + 1)
-    ];
-
-    // 在指定位置插入元素，創建最終數組
-    const newTagList = [
-      ...arrayWithoutElement.slice(0, event.currentIndex),
-      movedTag,
-      ...arrayWithoutElement.slice(event.currentIndex)
-    ];
-
-    this.tagList = newTagList.map((tag, index) => ({ ...tag, sort: index }))
-  }
-
-  async onConfirm() {
-    this.loaderService.start()
-    await this.ledgerService.updateTagsSort(this.tagList).then(() => {
-      this.isDrop = false
-      this.keepTagList = []
-    }).catch(error => {
-      this.doDropList()
-      console.error('Error in batch update:', error);
-    }).finally(() => {
-      this.loaderService.stop()
-    })
   }
 }

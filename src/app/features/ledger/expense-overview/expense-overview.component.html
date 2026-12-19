@@ -1,100 +1,10 @@
-<div class="bg-gray-100 h-dvh flex flex-col">
-  <div class="flex flex-col flex-1">
-    <div class="sticky top-0">
-      <!-- Top bar -->
-      <div class="p-4 text-white bg-red-600">
-        <div class="flex justify-between items-center">
-          <div class="w-1/5">
-            <button routerLink="/pending" [queryParams]="{from:'expense'}" class="relative w-10 h-10 text-xl" aria-label="待確認收支">
-              <i class="fas fa-bell"></i>
-              @if (schedule.outstanding.length; as count) {
-                <span class="absolute top-0 -right-1 px-1.5 rounded-full text-xs font-bold bg-white text-gray-800">{{ count }}</span>
-              }
-            </button>
-          </div>
-          <div
-            class="flex items-center justify-center w-3/5"
-            (click)="picker.open()"
-          >
-            <img
-              src="https://img.icons8.com/ios-filled/50/ffffff/calendar.png"
-              class="h-6 w-6 me-2"
-              alt="Calendar"
-            />
-            <input
-              class="bg-red-600 text-2xl w-36 mr-3 focus:outline-none"
-              matInput
-              readonly
-              [(ngModel)]="currentDate"
-              [matDatepicker]="picker"
-              (dateChange)="onDateChange()"
-            />
-            <mat-datepicker touchUi #picker></mat-datepicker>
-          </div>
-          <div class="w-1/5 flex justify-end">
-            <button class="p-2 rounded-full bg-red-800" (click)="goToAdd()">
-              <img
-                src="https://img.icons8.com/ios-filled/50/ffffff/plus-math.png"
-                class="h-6 w-6"
-                alt="Add"
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Balance -->
-      <div class="p-4 text-white bg-red-500">
-        <div class="flex justify-between items-center text-4xl">
-          <span>TWD</span>
-          <span>{{ totalAmount() | number }}</span>
-        </div>
-      </div>
-    </div>
-    <div
-      class="wrapper flex-1 p-4 space-y-2 bg-red-500"
-      appSwipe
-      (swipeLeft)="onSwipeLeft()"
-      (swipeRight)="onSwipeRight()"
-    >
-      <div class="flex justify-between items-center text-white text-sm">
-        <span>@if (showBudget && calculateDiffRangeDay(); as days) { 週期剩餘 {{ days }} 天 } @else {<a routerLink="/setting/banks"><i class="fas fa-university mr-1"></i>銀行帳戶 &gt;</a>}</span>
-        <button routerLink="/recurring" [queryParams]="{date: currentDate | date:'yyyy-MM-dd'}" class="py-1">
-          <i class="fas fa-redo mr-1"></i> 定期收支 &gt;
-        </button>
-      </div>
-      @if (schedule.error) {
-        <button class="p-2 text-white underline" (click)="refreshSchedule()">{{ schedule.error }}</button>
-      }
-      @for (p of schedule.pending(currentDate,'expense'); track p.id) {
-        <button class="w-full p-2 bg-red-100 text-red-900 flex gap-2 justify-between items-center"
-          routerLink="/addExpense" [queryParams]="{date:p.due,confirm:p.id}">
-          <span class="truncate"><i class="fas fa-clock w-5 mr-1"></i>{{ p.name }} · 待確認</span>
-          <span class="whitespace-nowrap">{{ p.value ? (p.mode==='浮動金額'?'約 $ ':'$ ') + (p.value | number) : '未填金額' }} &gt;</span>
-        </button>
-      }
-      @for (item of ledgerItems; track item.id) {
-      <div
-        class="bg-white p-2 flex justify-between items-center"
-        (click)="goToEditExpense(item)"
-      >
-        <span>
-          <i [ngClass]="item.tagInfo.tagIconName" class="w-5 mr-1"></i>
-          <span>{{ item.tagInfo.tagName }}</span>
-          @if(item.bankName; as bankName){
-            <span class="text-sm text-gray-500 ml-2 wrap-anywhere">{{bankName}}</span>
-          }
-        </span>
-        <span class="shrink-0">$ {{ item.price | number }}</span>
-      </div>
-      }
-    </div>
-  </div>
-
-  <div class="sticky bottom-0">
-    <!-- Budget progress -->
+<app-day-overview kind="expense" [date]="currentDate" [entries]="ledgerItems"
+  [total]="totalAmount()" [schedule]="schedule" [remaining]="showBudget && endDate ? calculateDiffRangeDay() : null"
+  (selectDate)="currentDate = $event; onDateChange()" (previous)="onSwipeRight()" (next)="onSwipeLeft()"
+  (retry)="refreshSchedule()" (add)="goToAdd()" (edit)="goToEditExpense($event)"
+  (changeKind)="goToIncome()" (statistics)="onClickStatistics()">
     @if(showBudget) {
-    <div routerLink="/setting/budget" class="bg-red-300 p-4 text-red-800">
+    <a routerLink="/setting/budget" class="block bg-red-300 p-4 text-red-900" aria-label="預算編列">
       <div #budgetRow class="budget-row flex justify-between items-center gap-x-1 whitespace-nowrap overflow-x-auto max-[350px]:-mx-2.5">
         <div class="flex">
           <div class="mr-1 flex flex-col items-center">
@@ -126,30 +36,6 @@
           </div>
         </div>
       </div>
-    </div>
+    </a>
     }
-
-    <!-- Navigation -->
-    <div class="flex justify-around items-center bg-gray-200">
-      <button class="w-1/4 p-4 pb-8 bg-gray-400">
-        <i class="fas fa-arrow-up"></i>
-        <span class="block text-lg">支出</span>
-      </button>
-      <button
-        class="w-1/4 p-4 pb-8"
-        (click)="goToIncome()"
-      >
-        <i class="fas fa-arrow-down"></i>
-        <span class="block text-lg">收入</span>
-      </button>
-      <button class="w-1/4 p-4 pb-8" (click)="onClickStatistics()">
-        <i class="fas fa-chart-line"></i>
-        <span class="block text-lg">統計</span>
-      </button>
-      <button class="w-1/4 p-4 pb-8" routerLink="/setting">
-        <i class="fas fa-cog"></i>
-        <span class="block text-lg">設定</span>
-      </button>
-    </div>
-  </div>
-</div>
+</app-day-overview>

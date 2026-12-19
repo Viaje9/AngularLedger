@@ -1,34 +1,43 @@
-:host {
-  display: block;
-}
-
-.selectedTab {
-  color: var(--color-indigo-500);
-  border-color: var(--color-indigo-500);
-}
-
-.wrapper {
-  overflow-y: auto;
-  touch-action: pan-y !important;
-}
-
-
-.mat-custom > .mat-date-range-input {
+.cycle {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto;
+  max-width: 28rem;
+  min-height: 64px;
+  font-weight: 500;
+  padding-inline: calc(var(--gutter) - 10px);
 }
-
-
-::ng-deep .mat-custom .mat-date-range-input-separator {
-  transition: none;
-  color: white;
+.cycle .icon-action { color: var(--link); }
+app-date-range { padding: 12px var(--gutter); }
+.ledger-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 4rem minmax(26%, max-content) auto;
+  gap: 9px;
+  min-height: 52px;
+  padding-block: 10px;
 }
-
-::ng-deep .mat-custom.disable .mat-date-range-input-inner {
-  color: white;
-  opacity: 0.5;
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.share { color: var(--muted); font-size: .875rem; text-align: right; }
+.money { text-align: right; font-weight: 600; }
+@media (max-width: 360px) {
+  .ledger-row { gap: 6px; font-size: .9375rem; }
+  .cycle { font-size: .9375rem; }
 }
-
-::ng-deep .mat-custom.disable .mat-date-range-input-separator {
-  color: white;
-  opacity: 0.5;
+@media (max-width: 420px) {
+  .has-large-values .ledger-row {
+    grid-template-columns: 10px minmax(0, 1fr) auto auto;
+    row-gap: 2px;
+    align-items: baseline;
+  }
+  .has-large-values .share { grid-column: 2; grid-row: 2; text-align: left; }
+}
+@media (min-width: 660px) {
+  .report:has(.ledger-list) {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+  app-pie-chart { margin-top: 30px; }
 }

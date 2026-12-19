@@ -1,3 +1,15 @@
-:host {
-  display: block;
+#loadingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: white;
+  background: #0d1623a8;
+  animation: reveal .18s ease .15s both;
 }
+#loadingOverlay i { font-size: 1.65rem; }
+@keyframes reveal { from { opacity: 0; } to { opacity: 1; } }

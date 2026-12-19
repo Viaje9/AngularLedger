@@ -8,6 +8,7 @@ import { decideRecurring } from '../api/generated';
   imports: [SharedModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pending.html',
+  styleUrl: './pending.css',
 })
 export class PendingList {
   readonly db = new Schedule();

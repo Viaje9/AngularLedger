@@ -1,124 +1,63 @@
-<div class="bg-gray-800 text-white min-h-dvh">
-  <div class="sticky top-0 bg-gray-800">
-    <div class="py-4">
-      <div class="sticky top-0 bg-gray-800">
-        <div class="flex justify-between items-center px-4 mb-4">
-          <button (click)="onClickBack()" class="text-white">
-            <i class="fas fa-arrow-left"></i>
-          </button>
-          <h1 class="text-lg">統計圖表</h1>
-          <i class="fas fa-search" (click)="goToSearchLedger()"></i>
+@let cycle = dateTab === tabs.Range_TAB;
+<main class="page">
+  <div class="page-sticky">
+    <app-page-header title="統計圖表" backTo="/">
+      <button class="icon-action" aria-label="搜尋支出" [disabled]="loading || range.invalid" (click)="goToSearchLedger()">
+        <i class="fas fa-search" aria-hidden="true"></i>
+      </button>
+    </app-page-header>
+    <div class="ledger-tabs" role="group" aria-label="統計期間">
+      <button [attr.aria-pressed]="cycle" [disabled]="!cycleDay" (click)="showCycle()">週期統計</button>
+      <button [attr.aria-pressed]="!cycle" (click)="dateTab = tabs.CUSTOM_TAB">自訂區間</button>
+    </div>
+    @if (cycle) {
+      <div class="cycle">
+        <button class="icon-action" (click)="showCycle(-1)" aria-label="上個週期"><i aria-hidden="true" class="fas fa-chevron-left"></i></button>
+        <span aria-live="polite">{{ range.value.start | date:'yyyy/MM/dd' }} – {{ range.value.end | date:'yyyy/MM/dd' }}</span>
+        <button class="icon-action" (click)="showCycle(1)" aria-label="下個週期"><i aria-hidden="true" class="fas fa-chevron-right"></i></button>
+      </div>
+    } @else {
+      <app-date-range [range]="range" (applied)="getRangeItems()" />
+    }
+  </div>
+
+  <div class="page-body">
+    @if (!cycleDay && !loading) {
+      <a class="text-action" routerLink="/setting/budget">設定預算週期<i aria-hidden="true" class="fas fa-chevron-right chevron"></i></a>
+    }
+    @if (failed) {
+      <div class="empty-state" role="alert">
+        <p>無法載入統計資料</p>
+        <button class="text-action" (click)="getRangeItems()">重新載入</button>
+      </div>
+    } @else if (range.valid && !loading) {
+      <div class="report">
+        <div appSwipe (swipeLeft)="cycle && showCycle(1)" (swipeRight)="cycle && showCycle(-1)">
+          @if (rangeList.length) { <app-pie-chart [pieChartItems]="pieChartItems" /> }
+          @else {
+            <div class="empty-state"><i class="fas fa-chart-pie" aria-hidden="true"></i><p>這段期間沒有支出</p></div>
+          }
         </div>
-      </div>
-    </div>
-
-    <div class="flex justify-center px-2">
-      <div
-        class="mat-custom inline-flex py-2 px-2 border border-spacing-1 rounded-xl mb-2 min-w-0 w-64 text-white max-[360px]:text-sm"
-        [ngClass]="{ disable: dateTab === DateTabsEnum.Range_TAB }"
-      >
-        <mat-date-range-input
-          #rangeInput
-          [disabled]="dateTab === DateTabsEnum.Range_TAB"
-          [formGroup]="range"
-          [rangePicker]="picker"
-        >
-          <input matStartDate formControlName="start" placeholder="起日" />
-          <input matEndDate formControlName="end" placeholder="訖日" />
-        </mat-date-range-input>
-        <mat-date-range-picker touchUi #picker>
-          <mat-datepicker-actions class="pb-10">
-            <button class="date-range-action" mat-button matDatepickerCancel>取消</button>
-            <button
-              class="date-range-action"
-              mat-button
-              matDatepickerApply
-              (click)="onDateChange()"
-            >
-              確定
-            </button>
-          </mat-datepicker-actions>
-        </mat-date-range-picker>
-        <i class="far fa-calendar-alt p-2" (click)="picker.open()"></i>
-      </div>
-      @if(range.controls.start.hasError('required') ||
-      range.controls.end.hasError('required')) {
-      <mat-error>請選擇日期</mat-error>
-      }
-      <!-- 新增的下拉選單 -->
-      <select
-        [(ngModel)]="selectedTimeRange"
-        (change)="onTimeRangeChange()"
-        class="ml-2 shrink-0 bg-gray-700 text-white rounded-xl px-2 mb-2 focus:outline-none max-[360px]:text-sm"
-      >
-        @for (range of timeRanges; track range.value) {
-        <option [value]="range.value">{{ range.label }}</option>
+        @if (rangeList.length) {
+          <div>
+            <div class="section-meta"><h2>支出占比</h2><span>{{ rangeList.length }} 個類別</span></div>
+            <div class="ledger-list" [class.has-large-values]="rangeList[0].price >= 1000000">
+              @for (item of rangeList; track item.tagId) {
+                <button class="ledger-row" (click)="openGroup(item)">
+                  <span class="dot" aria-hidden="true" [style.background]="color($index)"></span>
+                  <span class="row-copy row-title">{{ item.tagName }}</span>
+                  <span class="share">{{ item.percent }}</span>
+                  <span class="money">$ {{ item.price | number }}</span>
+                  <i class="fas fa-chevron-right chevron" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          </div>
         }
-      </select>
-      <!-- <p>Selected range: {{ range.value | json }}</p> -->
-    </div>
-    <div class="flex mb-4">
-      <div
-        [ngClass]="{
-          'selectedTab': dateTab === DateTabsEnum.Range_TAB,
-        }"
-        class="grow text-center border-b-2 border-gray-300 py-2 text-lg px-1"
-        (click)="onClickTab(DateTabsEnum.Range_TAB)"
-      >
-        週期統計
       </div>
-      <div
-        [ngClass]="{
-          selectedTab: dateTab === DateTabsEnum.CUSTOM_TAB
-        }"
-        class="grow text-center border-b-2 border-gray-300 py-2 text-lg px-1"
-        (click)="onClickTab(DateTabsEnum.CUSTOM_TAB)"
-      >
-        自訂區間
-      </div>
-    </div>
-  </div>
-
-  <div
-    class="wrapper"
-    appSwipe
-    (swipeLeft)="onSwipeLeft()"
-    (swipeRight)="onSwipeRight()"
-  >
-    <app-pie-chart [pieChartItems]="pieChartItems"></app-pie-chart>
-  </div>
-  <div class="bg-gray-700 p-2 pb-10">
-    @for (item of rangeList; track $index) {
-    <div
-      class="text-xl px-1 py-1 flex justify-between"
-      (click)="onClickTagGroup(item.tagName, item.items)"
-    >
-      <span class="w-5/12 flex">
-        <div class="w-7 text-center">{{ $index }}</div>
-        <div>{{ item.tagName }}</div>
-      </span>
-      <span class="w-2/12"> {{ item.percent }}</span>
-      <span class="w-5/12 pr-1 text-right whitespace-nowrap tabular-nums">$ {{ item.price }}</span>
-    </div>
     }
   </div>
-</div>
-
+</main>
 <ng-template #groupItemsRef>
-  <div class="max-h-max overflow-scroll">
-    @for (item of groupItems; track $index) {
-    <div class="text-xl flex justify-between mb-1 pb-1 border-b border-white">
-      <span class="flex-1" (click)="goToExpenseDate(item.date)">
-        {{ dayjs(item.date).format("MM/DD") }}
-      </span>
-      <span class="flex-1">$ {{ item.price }}</span>
-      <span
-        class="flex-1 flex justify-end"
-        (click)="copyDesc(item.description)"
-      >
-        {{ item.description }}</span
-      >
-    </div>
-    }
-  </div>
+  <app-expense-results [entries]="groupItems" (openDay)="goToExpenseDate($event)" />
 </ng-template>

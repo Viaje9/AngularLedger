@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { PieChartComponent } from './pie-chart.component';
+import { categoryColor, PieChartComponent } from './pie-chart.component';
 
 describe('統計圓餅圖', () => {
   it('畫出各分類的扇形和總額，切換到空區間時清除舊圖', () => {
@@ -14,7 +14,9 @@ describe('統計圓餅圖', () => {
     const slices = chart.querySelectorAll('path.slice');
     expect(slices).toHaveLength(2);
     for (const slice of slices) expect(slice.getAttribute('d')).toMatch(/^M.+A/);
-    expect(chart.querySelector('.centerText')?.textContent).toBe('$ 20167.35');
+    expect(slices[0].getAttribute('fill')).toBe(categoryColor(0));
+    expect(slices[1].querySelector('title')?.textContent).toBe('電費');
+    expect(chart.querySelector('.centerText')?.textContent).toBe('$ 20,167.35');
 
     fixture.componentRef.setInput('pieChartItems', []);
     fixture.detectChanges();
@@ -38,7 +40,7 @@ describe('統計圓餅圖', () => {
     expect(total.textContent).toBe('$ 0.3');
     const normalSize = Number(total.getAttribute('font-size'));
     update(1234567.89);
-    expect(total.textContent).toBe('$ 1234567.99');
+    expect(total.textContent).toBe('$ 1,234,567.99');
     expect(Number(total.getAttribute('font-size'))).toBeLessThan(normalSize);
     expect(chart.querySelectorAll('path.slice')).toHaveLength(2);
   });

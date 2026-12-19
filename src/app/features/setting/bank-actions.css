@@ -1,86 +1,33 @@
-header {
+.bank-actions {
+  background: var(--surface);
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-  align-items: center;
-  padding: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-header button {
-  height: 40px;
-}
-header button:first-child {
-  text-align: left;
-}
-header h1 {
-  font-weight: 600;
-  font-size: 18px;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hero {
-  padding: 16px;
-  background: #2563eb;
-}
-.hero p,
-.hero div,
-.line,
-.preview p {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.bank-actions > * {
+  display: grid;
   gap: 8px;
+  justify-items: center;
+  padding-block: 15px;
+  font-size: .9rem;
+  font-weight: 500;
 }
-.hero p {
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-.hero div {
-  font-size: 24px;
-  align-items: baseline;
-}
-.hero strong {
-  font-size: 36px;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-  line-height: 40px;
-}
-nav,
-.filters {
-  display: flex;
-  width: 100%;
-}
-nav {
-  background: #374151;
-  padding: 14px 0;
-}
-nav button,
-.filters button {
-  flex: 1;
-  font-size: 14px;
-}
-nav i {
-  display: block;
-  margin-bottom: 9px;
-  font-size: 17px;
-}
-button:disabled {
-  opacity: 0.45;
-}
-.filters {
-  border-bottom: 1px solid #475569;
-  position: sticky;
-  top: 0;
-  background: #1f2937;
-  z-index: 1;
-}
-.filters button {
-  color: #cbd5e1;
-  padding: 14px 0 11px;
-  border-bottom: 3px solid transparent;
-}
-.filters [aria-pressed='true'] {
-  border-color: #60a5fa;
+.bank-actions i { color: var(--accent); font-size: 1.1rem; }
+.bank-actions > :is(button:enabled, a):hover { background: var(--lift); }
+.transfer { position: relative; }
+.transfer > div { padding-block: 6px 14px; }
+.transfer .hint-text { padding-right: var(--inset); text-align: right; }
+.swap {
+  position: absolute;
+  left: var(--inset);
+  top: 50%;
+  transform: translateY(-50%);
   color: white;
-  font-weight: 600;
+  background: var(--brand);
+  border: 3px solid var(--surface);
+  font-size: .875rem;
 }
+.swap:hover { background: #3979ef; }
+.transfer > div:last-child { padding-top: 16px; }
+.transfer > div:first-child { padding-bottom: 24px; }
+.transfer select { font-weight: 500; }
+.field-row .row-copy { flex: 1; min-width: 0; display: block; min-height: auto; }

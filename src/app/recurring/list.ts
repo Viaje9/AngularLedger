@@ -12,6 +12,7 @@ import { changeRecurringPlan, decideRecurring, type RecurringPlan } from '../api
   imports: [SharedModule, BankField],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './list.html',
+  styleUrl: './list.css',
 })
 export class RecurringList {
   db = new Schedule();
@@ -20,6 +21,7 @@ export class RecurringList {
   kinds = ['expense', 'income'] as const;
   date = dayjs(inject(ActivatedRoute).snapshot.queryParams['date'] || undefined);
   expanded = '';
+  managing = false;
   editing?: RecurringPlan;
   tags: TagInfo[] = [];
   amount = 0;

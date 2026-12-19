@@ -1,0 +1,114 @@
+@let expense = kind() === 'expense';
+@let label = expense ? '支出' : '收入';
+@let rule = repeat();
+@let pending = rule?.pending;
+@let recurring = rule && rule.mode !== '不重複';
+@let amountLabel = pending ? '實際金額' : rule?.mode === '分期付款' ? '分期總額' : rule?.optionalPrice ? '預估金額' : '金額';
+<main class="page" [attr.data-tone]="kind()">
+  <app-page-header [title]="(editing() ? '編輯' : pending ? '定期' : recurring ? '新增定期' : '新增') + label"
+    (back)="back.emit()">
+    <button class="bar-action save" (click)="save.emit()"
+      [disabled]="saving() || rule?.busy || bankField.loading() || bankField.unavailable()">
+      {{ saving() ? '儲存中' : rule?.label || '儲存' }}
+    </button>
+  </app-page-header>
+
+  <label class="summary-band amount-editor">
+    <span class="summary-label">
+      <span>{{ amountLabel }}{{ rule?.optionalPrice ? '（選填）' : '' }}</span>
+      <span>{{ recurring && rule?.start ? rule?.start?.replaceAll('-', '/') : (date() | date:'yyyy/MM/dd') }}</span>
+    </span>
+    <span class="summary-value">
+      <span>TWD</span>
+      <input #priceInput [attr.aria-label]="amountLabel" type="number" inputmode="decimal"
+        autocomplete="off" step="0.01" placeholder="0" [ngModel]="price()" (ngModelChange)="price.set($event ?? undefined)" />
+    </span>
+  </label>
+  <div class="page-body">
+    @if (rule && pending) {
+      <app-repeat [draft]="rule" [date]="date()" [price]="price() ?? 0" [bankId]="bankId()" />
+    }
+
+    <div class="section-meta">
+      <h2>類別</h2>
+      @if (groups().length > 1) {
+        <div class="pager">
+          <button class="icon-action" aria-label="上一頁類別" [disabled]="page() === 0" (click)="changePage(page()-1)">
+            <i aria-hidden="true" class="fas fa-chevron-left"></i>
+          </button>
+          <span aria-live="polite">{{ page() + 1 }} / {{ groups().length }}</span>
+          <button class="icon-action" aria-label="下一頁類別" [disabled]="page()+1 === groups().length" (click)="changePage(page()+1)">
+            <i aria-hidden="true" class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      }
+    </div>
+    @if (loadingTags()) {
+      <p class="notice" role="status">載入類別中…</p>
+    } @else if (tagLoadError()) {
+      <button class="text-action" (click)="reloadTags.emit()">類別載入失敗，點此重試</button>
+    } @else if (groups().length) {
+      <div class="tag-window" appSwipe (swipeLeft)="changePage(page()+1)" (swipeRight)="changePage(page()-1)">
+        <div class="tag-track" [style.transform]="'translateX(-' + page()*100 + '%)'">
+          @for (tags of groups(); track $index; let i = $index) {
+            <div class="tag-page" [attr.inert]="page() === i ? null : ''">
+              @for (tag of tags; track tag.id) {
+                <button type="button" [attr.aria-pressed]="tag.id === tagId()" (click)="chooseTag(tag.id)">
+                  <i [ngClass]="tag.tagIconName" aria-hidden="true"></i>
+                  <span>{{ tag.tagName }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <a class="text-action" routerLink="/setting/addTag" [queryParams]="{ kind: kind() }">
+        <i aria-hidden="true" class="fas fa-plus"></i>新增第一個{{ label }}類別
+      </a>
+    }
+
+    @if (!pending && !recurring) {
+      <button type="button" class="ledger-list field-row mt-4" (click)="remark.emit()">
+        <span><i aria-hidden="true" class="fas fa-pen"></i>備註</span>
+        <span class="field-value truncate" [class.hint-text]="!description()">{{ description() || '選填' }}</span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </button>
+    }
+
+    <app-bank-field #bankField [kind]="kind()" [(bankId)]="bankId" [(source)]="source"
+      [pending]="!!pending" [recurring]="!!recurring" [price]="price()" />
+
+    @if (pending) {
+      <button class="cancel-link mt-3" [disabled]="rule?.busy" (click)="back.emit()">稍後確認</button>
+    } @else if (rule || (editing() && expense)) {
+      <div class="ledger-list entry-options">
+        @if (rule) {
+          <app-repeat [bankId]="bankId()" [draft]="rule" [date]="date()" [price]="price() ?? 0" />
+        }
+        @if (recurring) {
+          <label class="field-row">
+            <span><i aria-hidden="true" class="fas fa-pen"></i>名稱</span>
+            <input [(ngModel)]="description" maxlength="120" placeholder="預設用類別名稱" />
+          </label>
+        }
+        @if (editing() && expense) {
+          <button class="field-row" (click)="picker.open()">
+            <span><i aria-hidden="true" class="far fa-calendar-alt"></i>日期</span>
+            <span class="field-value">{{ date() | date:'yyyy/MM/dd' }}</span>
+            <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+          </button>
+          <input matInput class="sr-only" tabindex="-1" readonly aria-label="支出日期" [ngModel]="date()"
+            [matDatepicker]="picker" (dateChange)="$event.value && date.set($event.value)" />
+          <mat-datepicker touchUi #picker></mat-datepicker>
+        }
+      </div>
+    }
+
+    @if (editing()) {
+      <button class="cancel-link danger-link mt-3" [disabled]="saving()" (click)="remove.emit()">
+        <i aria-hidden="true" class="fas fa-trash-alt mr-2"></i>刪除{{ label }}
+      </button>
+    }
+  </div>
+</main>

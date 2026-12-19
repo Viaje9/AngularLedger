@@ -2,12 +2,12 @@
   display: block;
 }
 
-.wrapper {
-  overflow-y: auto;
-  touch-action: pan-y !important;
-}
 
 .budget-row .text-xl {
   font-size: var(--amount-size, var(--text-xl));
   line-height: 1.75rem;
+}
+@media (max-height: 480px) {
+  a { padding-block: 5px; }
+  .budget-row .text-xl { line-height: 1.4; }
 }

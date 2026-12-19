@@ -1,35 +1,25 @@
-import { BankField } from '@src/app/shared/components/bank-field';
-import { Component, type OnDestroy, ViewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { EntryEditor } from '../entry-editor';
+import { Component, type OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
-import { SharedModule } from '@src/app/shared/shared.module';
 import { EditExpenseInitData } from './edit-expense.model';
 import dayjs from 'dayjs/esm';
-import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
 import { AddExpenseDraftService } from '../add-expense/add-expense-draft.service';
 
 @Component({
     selector: 'app-edit-expense',
-    imports: [
-        SharedModule, BankField,
-        AngularMaterialDatepickerModule
-    ],
+    imports: [EntryEditor],
     templateUrl: './edit-expense.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './edit-expense.component.css'
 })
 export class EditExpenseComponent implements OnDestroy {
-  @ViewChild('scrollTags') scrollTagsRef!: ElementRef;
-  @ViewChild('tagGroup') tagGroupRef!: ElementRef;
-  @ViewChild('priceInput') priceInput!: ElementRef;
 
-  maxTagGroupPage = 0
   currentTagGroupPage = 0
-  translateFactor = 'translate(0, 0)'
-  price!: number | undefined;
+  price?: number;
 
   tagsGroup: TagInfo[][] = [];
 
@@ -63,48 +53,13 @@ export class EditExpenseComponent implements OnDestroy {
     if (saved) {
       if (saved.bankId !== undefined) this.bankId = saved.bankId;
       this.backBank = saved.backBank ?? this.backBank;
-      this.currentTagGroupPage = saved.tagGroupPage;
-      this.translateFactor = `translate(-${saved.tagGroupPage * 100}%, 0)`;
     }
+    const selected = this.tagsGroup.findIndex(group => group.some(tag => tag.id === this.selectedTagId));
+    this.currentTagGroupPage = Math.max(0, Math.min(saved?.tagGroupPage ?? selected, this.tagsGroup.length - 1));
   }
   ngOnDestroy(): void {
     if (!this.openingRemark && this.draft.getForEdit(this.docId)) this.draft.clear();
   }
-  ngAfterViewInit(): void {
-    const scrollWidth = this.scrollTagsRef.nativeElement.scrollWidth;
-    const tagGroupWidth = this.tagGroupRef.nativeElement.scrollWidth;
-    this.maxTagGroupPage = Math.ceil(scrollWidth / tagGroupWidth)
-
-  }
-
-  onSwipeRight(): void {
-    if (this.currentTagGroupPage > 0) {
-      this.currentTagGroupPage -= 1
-      const translate = this.currentTagGroupPage * 100
-      this.translateFactor = `translate(-${translate}%, 0)`
-    }
-  }
-
-  onSwipeLeft(): void {
-    if (this.currentTagGroupPage < this.maxTagGroupPage - 1) {
-      this.currentTagGroupPage += 1
-      const translate = this.currentTagGroupPage * 100
-      this.translateFactor = `translate(-${translate}%, 0)`
-    }
-  }
-
-  onTagClick(tagId: string) {
-    if (this.selectedTagId === tagId) {
-      this.selectedTagId = ''
-    } else {
-      if (!this.price?.toString()) {
-        this.priceInput.nativeElement.focus()
-      }
-      this.selectedTagId = tagId
-
-    }
-  }
-
   onClickBack() {
     if (this.backBank) {
       void this.router.navigate(['/setting/banks', this.backBank]);
@@ -150,7 +105,7 @@ export class EditExpenseComponent implements OnDestroy {
       (this.price > 0 || (this.price === 0 && originalPrice === 0))
     if (!this.selectedTagId || !validPrice || !checkTag) {
       this.modalService.openConfirm({
-        content: '請輸入金額與選擇標籤',
+        content: '請輸入金額並選擇類別',
         okText: '確認',
         showCancelBtn: false,
         outsideClose: true,
@@ -176,7 +131,8 @@ export class EditExpenseComponent implements OnDestroy {
 
   onClickDelete() {
     this.modalService.openConfirm({
-      content: '確認刪除？',
+      title: '刪除支出', okText: '確認刪除', destructive: true,
+      content: '確定要刪除這筆支出嗎？',
       outsideClose: true,
       onOk: () => {
         this.doDelete()

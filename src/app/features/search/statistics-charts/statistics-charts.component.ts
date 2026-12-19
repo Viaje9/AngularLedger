@@ -1,251 +1,143 @@
-import { Component, ViewChild, type OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, type OnInit, TemplateRef, viewChild } from '@angular/core';
+import type { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
-import { SharedModule } from '@src/app/shared/shared.module';
 import dayjs from 'dayjs/esm';
-import { DateTabsEnum, DateTabsType } from './statistics-charts.component.enum';
+import type { ModalComponent } from '@src/app/core/components/modal/modal.component';
+import type { LedgerItem } from '@src/app/core/models/ledger-item.model';
+import type { PieChartItem } from '@src/app/core/models/pie-chart-item.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
-import { LedgerItem } from '@src/app/core/models/ledger-item.model';
 import { LoaderService } from '@src/app/core/services/loader.service';
-import { groupExpenses, type RangeGroupItem } from './statistics-charts.component.model';
-import { PieChartComponent } from '@src/app/shared/components/pie-chart/pie-chart.component';
-import { PieChartItem } from '@src/app/core/models/pie-chart-item.model';
-import { MatDateRangeInput } from '@angular/material/datepicker';
 import { ModalService } from '@src/app/core/services/modal.service';
-import { ModalComponent } from '@src/app/core/components/modal/modal.component';
-import { MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
+import { categoryColor, PieChartComponent } from '@src/app/shared/components/pie-chart/pie-chart.component';
+import { SharedModule } from '@src/app/shared/shared.module';
+import { DateRange, ledgerRange } from '../date-range';
+import { ExpenseResults } from '../expense-results';
+import { DateTabsEnum, type DateTabsType } from './statistics-charts.component.enum';
+import { groupExpenses, type RangeGroupItem } from './statistics-charts.component.model';
 
 @Component({
-    selector: 'app-statistics-charts',
-    imports: [
-        SharedModule,
-        AngularMaterialDatepickerModule,
-        PieChartComponent
-    ],
-    templateUrl: './statistics-charts.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './statistics-charts.component.css'
+  selector: 'app-statistics-charts',
+  imports: [SharedModule, DateRange, PieChartComponent, ExpenseResults],
+  templateUrl: './statistics-charts.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './statistics-charts.component.css',
 })
 export class StatisticsChartsComponent implements OnInit {
-  @ViewChild('rangeInput') rangeInput!: MatDateRangeInput<any>;
-  @ViewChild('groupItemsRef') groupItemsRef!: TemplateRef<any> | undefined;
-
-  range = new FormGroup({
-    start: new FormControl<Date | null>(null, [Validators.required]),
-    end: new FormControl<Date | null>(null, [Validators.required]),
-  });
-
-  previousDate!: Date
-
-  dateTab: DateTabsType = DateTabsEnum.Range_TAB
-
-  rangeList: RangeGroupItem[] = []
-
-  pieChartItems: PieChartItem[] = []
-
-  groupItems: LedgerItem[] = []
-  private rangeRequestId = 0
-
-  dialogRef!: MatDialogRef<ModalComponent, any> | null
-
-  get DateTabsEnum() {
-    return DateTabsEnum
-  }
-
-  get dayjs() {
-    return dayjs
-  }
-
-  timeRanges = [
-    { value: '1m', label: '一個月' },
-    { value: '3m', label: '三個月' },
-    { value: '1y', label: '一年' },
-    { value: '3y', label: '三年' },
-    { value: '5y', label: '五年' }
-  ];
-  selectedTimeRange = '1m';
+  readonly groupItemsRef = viewChild.required<TemplateRef<unknown>>('groupItemsRef');
+  readonly range = ledgerRange();
+  readonly tabs = DateTabsEnum;
+  readonly color = categoryColor;
+  dateTab: DateTabsType = DateTabsEnum.Range_TAB;
+  rangeList: RangeGroupItem[] = [];
+  pieChartItems: PieChartItem[] = [];
+  groupItems: LedgerItem[] = [];
+  cycleDay = 0;
+  loading = true;
+  failed = false;
+  private rangeRequestId = 0;
+  private dialogRef?: MatDialogRef<ModalComponent>;
+  private readonly originalDate: Date;
+  private cycleDate: Date;
 
   constructor(
     private router: Router,
     private ledgerService: LedgerService,
     private loaderService: LoaderService,
     private modalService: ModalService,
-    private _snackBar: MatSnackBar,
     private preferences: PreferencesService,
   ) {
-    const perviousDate = this.router?.currentNavigation()?.extras.state?.['date'] as Date || new Date()
-    if (perviousDate) {
-      this.previousDate = perviousDate
-    } else {
-      this.dateTab = DateTabsEnum.CUSTOM_TAB
+    const state = this.router.currentNavigation()?.extras.state;
+    this.originalDate = state?.['date'] ?? new Date();
+    this.cycleDate = state?.['cycleDate'] ?? this.originalDate;
+    if (state?.['customRange']) {
+      this.dateTab = DateTabsEnum.CUSTOM_TAB;
+      this.range.setValue(state['customRange']);
     }
-
   }
 
   async ngOnInit() {
     try {
-      this.selectedDate = (await this.preferences.getBudget())?.cycleDay ?? 0
-      if (this.selectedDate) {
-        this.setRange()
-        this.getRangeItems()
-      } else {
-        this.dateTab = DateTabsEnum.CUSTOM_TAB
-      }
+      this.cycleDay = (await this.preferences.getBudget())?.cycleDay ?? 0;
     } catch {
-      this.dateTab = DateTabsEnum.CUSTOM_TAB
+      this.cycleDay = 0;
     }
-  }
-
-  onDateChange() {
-    if (this.range.valid) {
-      this.getRangeItems();
-      this.dateTab = DateTabsEnum.CUSTOM_TAB;
-    }
-  }
-
-  selectedDate = 0
-
-  setRange() {
-    const selectedDate = this.selectedDate
-    if (!selectedDate) return
-    const inputDate = dayjs(this.previousDate);
-    let startDateOfDay, endDateOfDay
-    if (inputDate.date() >= selectedDate) {
-      startDateOfDay = inputDate.date(selectedDate)
-      endDateOfDay = inputDate.add(1, 'month').date(selectedDate).subtract(1, 'day')
+    if (this.cycleDay && this.dateTab === DateTabsEnum.Range_TAB) {
+      this.showCycle();
     } else {
-      startDateOfDay = inputDate.subtract(1, 'month').date(selectedDate)
-      endDateOfDay = inputDate.date(selectedDate).subtract(1, 'day')
+      this.dateTab = DateTabsEnum.CUSTOM_TAB;
+      if (!this.range.valid) {
+        const end = dayjs(this.originalDate);
+        this.range.setValue({ start: end.subtract(1, 'month').toDate(), end: end.toDate() });
+      }
+      this.getRangeItems();
     }
-
-    this.range.setValue({
-      start: startDateOfDay.toDate(),
-      end: endDateOfDay.toDate()
-    })
-    // const startDate = startDateOfDay.format('YYYY/MM/DD')
-    // const endDate = endDateOfDay.format('YYYY/MM/DD')
   }
 
-  onSwipeLeft() {
-    this.previousDate = dayjs(this.previousDate).add(1, 'month').toDate()
-    this.setRange()
-    this.onDateChange()
-  }
-
-  onSwipeRight() {
-    this.previousDate = dayjs(this.previousDate).subtract(1, 'month').toDate()
-    this.setRange()
-    this.onDateChange()
-  }
-
-  onClickBack() {
-    this.router.navigateByUrl('/');
-  }
-
-  onClickTab(dateTab: DateTabsType) {
-    this.dateTab = dateTab
-    if (dateTab === DateTabsEnum.Range_TAB) {
-      this.setRange()
-    }
+  showCycle(offset = 0) {
+    if (!this.cycleDay) return;
+    this.dateTab = DateTabsEnum.Range_TAB;
+    const date = dayjs(this.cycleDate);
+    const month = date.startOf('month').add(offset - (date.date() < this.cycleDay ? 1 : 0), 'month');
+    const start = month.date(this.cycleDay);
+    const end = month.add(1, 'month').date(this.cycleDay).subtract(1, 'day');
+    this.cycleDate = start.toDate();
+    this.range.setValue({ start: start.toDate(), end: end.toDate() });
+    this.getRangeItems();
   }
 
   getRangeItems() {
-    const startDate = this.range.getRawValue().start
-    const endDate = this.range.getRawValue().end
-    if (startDate && endDate) {
-      const requestId = ++this.rangeRequestId
-      this.loaderService.start()
-      this.ledgerService.getRangeItems(startDate, endDate).then((list) => {
-        if (requestId !== this.rangeRequestId) return
-        this.rangeList = groupExpenses(list)
-        this.pieChartItems = this.rangeList.map(group => ({
-          id: group.tagId,
-          label: group.tagName,
-          value: group.price,
-        }))
-      }).catch(() => {
-        if (requestId === this.rangeRequestId) this._snackBar.open('載入統計資料失敗', '', { duration: 3000 })
-      })
-        .finally(() => this.loaderService.stop())
-    }
+    const { start, end } = this.range.getRawValue();
+    if (!start || !end || !this.range.valid) return;
+    const requestId = ++this.rangeRequestId;
+    this.failed = false;
+    this.loading = true;
+    this.loaderService.start();
+    this.ledgerService.getRangeItems(start, end).then(list => {
+      if (requestId !== this.rangeRequestId) return;
+      this.rangeList = groupExpenses(list);
+      this.pieChartItems = this.rangeList.map(group => ({
+        id: group.tagId, label: group.tagName, value: group.price,
+      }));
+    }).catch(() => {
+      if (requestId === this.rangeRequestId) this.failed = true;
+    }).finally(() => {
+      if (requestId === this.rangeRequestId) this.loading = false;
+      this.loaderService.stop();
+    });
   }
 
-  async onClickTagGroup(tagName: string, ledgerItems: LedgerItem[]) {
-    this.groupItems = ledgerItems.sort((a, b) => a.date.getTime() - b.date.getTime())
+  async openGroup(group: RangeGroupItem) {
+    this.groupItems = group.items;
     this.dialogRef = await this.modalService.openConfirm({
-      title: tagName,
-      okText: '確認',
-      outsideClose: false,
+      title: group.tagName + ' · ' + group.items.length + ' 筆',
+      okText: '關閉',
       showCancelBtn: false,
+      outsideClose: true,
       fullScreen: true,
-      contentTemplateRef: this.groupItemsRef
+      contentTemplateRef: this.groupItemsRef(),
     });
   }
 
   goToExpenseDate(date: Date) {
-    if (this.dialogRef) {
-      this.dialogRef.componentInstance.ok()
-      this.router.navigate(['/expenseOverview'], {
-        queryParams: {
-          date: dayjs(date).format('YYYY-MM-DD')
-        }
-      });
-    }
+    this.dialogRef?.close();
+    void this.router.navigate(['/expenseOverview'], { queryParams: { date: dayjs(date).format('YYYY-MM-DD') } });
   }
 
   goToSearchLedger() {
-    const startDate = this.range.getRawValue().start
-    const endDate = this.range.getRawValue().end
-
-    this.router.navigate(['/search/searchLedger'], {
+    const { start, end } = this.range.getRawValue();
+    if (!start || !end || !this.range.valid) return;
+    void this.router.navigate(['/search/searchLedger'], {
       queryParams: {
-        startDate: startDate ? dayjs(startDate).format('YYYY-MM-DD') : '',
-        endDate: endDate ? dayjs(endDate).format('YYYY-MM-DD') : ''
-      }
+        startDate: dayjs(start).format('YYYY-MM-DD'), endDate: dayjs(end).format('YYYY-MM-DD'),
+      },
+      state: {
+        statistics: {
+          date: this.originalDate,
+          cycleDate: this.cycleDate,
+          customRange: this.dateTab === DateTabsEnum.CUSTOM_TAB ? { start, end } : null,
+        },
+      },
     });
-
-  }
-
-  copyDesc(desc: string) {
-    navigator.clipboard.writeText(desc).catch()
-    this._snackBar.open('已複製所選文字！', '', {
-      panelClass: 'text-center',
-      duration: 1 * 1000,
-      horizontalPosition: 'center',
-      verticalPosition: 'top',
-    });
-  }
-
-  onTimeRangeChange() {
-    const endDate = new Date();
-    let startDate = new Date();
-
-    switch (this.selectedTimeRange) {
-      case '1m':
-        startDate.setMonth(startDate.getMonth() - 1);
-        break;
-      case '3m':
-        startDate.setMonth(startDate.getMonth() - 3);
-        break;
-      case '1y':
-        startDate.setFullYear(startDate.getFullYear() - 1);
-        break;
-      case '3y':
-        startDate.setFullYear(startDate.getFullYear() - 3);
-        break;
-      case '5y':
-        startDate.setFullYear(startDate.getFullYear() - 5);
-        break;
-    }
-
-    this.range.setValue({
-      start: startDate,
-      end: endDate
-    });
-
-    this.onDateChange();
   }
 }

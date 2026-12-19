@@ -1,35 +1,48 @@
 .remark-page {
-  display: flex;
-  flex-direction: column;
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100dvh;
   overflow: hidden;
   z-index: 1;
 }
-
-.remark-page > header {
-  flex-shrink: 0;
-}
-
-.remark-page > main {
-  overflow: hidden;
-}
-
-.remark-options {
-  flex: 1 1 auto;
+.remark-frame, .page-body {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+}
+.remark-frame {
+  height: 100%;
+  max-width: var(--ledger-width);
+  margin: 0 auto;
+  background: var(--canvas);
+}
+.page-body { flex: 1; padding-bottom: 14px; overflow: hidden; }
+.remark-options {
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--round);
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
 }
-
-.remark-input {
-  flex-shrink: 0;
-  padding-bottom: max(1.75rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
+.option {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding-right: 6px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
-
-.remark-page:focus-within .remark-input {
-  padding-bottom: 0.5rem;
+.choose {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: var(--inset);
 }
+.option .icon-action { color: var(--muted); }
+.option:last-child { border-radius: 0 0 var(--round) var(--round); border-bottom: 0; }
+.footer-actions { flex: none; }
+.footer-actions .action-btn { flex: none; width: auto; padding-inline: 20px; }

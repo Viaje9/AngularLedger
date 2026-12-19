@@ -1,82 +1,87 @@
-<div class="bg-gray-800 text-white h-dvh">
-  <div class="bg-gray-800 py-4">
-    <div class="sticky top-0 bg-gray-800">
-      <div class="flex justify-between items-center px-4 mb-4">
-        <button routerLink="/setting" class="text-white">
-          <i class="fas fa-arrow-left"></i>
-        </button>
-        <h1 class="text-lg font-semibold">類別管理</h1>
-        <button (click)="doDropList()">
-          <i class="fas fa-bars me-1"></i><span>排序</span>
-        </button>
-      </div>
-      <div class="flex justify-around items-center mb-3">
-        <button
-          (click)="onChangeTransactionType(TransactionTypeEnum.Expense)"
-          [ngClass]="{
-            'bg-gray-600': transactionType === TransactionTypeEnum.Expense
-          }"
-          class="w-1/2 p-4 border-y-2 border-gray-900"
-        >
-          <i class="fas fa-arrow-up"></i>
-          <span class="block text-xs">支出</span>
-        </button>
-        <button
-          (click)="onChangeTransactionType(TransactionTypeEnum.Income)"
-          [ngClass]="{
-            'bg-gray-600': transactionType === TransactionTypeEnum.Income
-          }"
-          class="w-1/2 p-4 border-y-2 border-gray-900"
-        >
-          <i class="fas fa-arrow-down"></i>
-          <span class="block text-xs">收入</span>
-        </button>
-      </div>
+<main class="page tags" [attr.data-tone]="transactionType">
+  <div class="page-sticky">
+    <app-page-header title="類別管理" backTo="/setting">
+      @if (!sorting && tagList.length > 1) {
+        <button class="bar-action" (click)="startSorting()"><i class="fas fa-sort" aria-hidden="true"></i>排序</button>
+      }
+    </app-page-header>
+    <div class="ledger-tabs" role="group" aria-label="類別種類">
+      <button data-tone="expense" [disabled]="sorting || loading" [attr.aria-pressed]="transactionType === 'expense'" (click)="load('expense')">支出</button>
+      <button data-tone="income" [disabled]="sorting || loading" [attr.aria-pressed]="transactionType === 'income'" (click)="load('income')">收入</button>
     </div>
-    <button class="px-4 py-3 text-sm text-gray-200" (click)="showArchived = !showArchived">
-      {{ showArchived ? '隱藏已封存標籤' : '查看已封存標籤' }}
-    </button>
-    @if (showArchived) {
-      <div class="space-y-2">
-        @for (item of archivedTagList; track item.id) {
-          <div class="flex justify-between items-center px-4 py-3 bg-gray-700">
-            <span><i [ngClass]="item.tagIconName" class="mr-2"></i>{{ item.tagName }}</span>
-            <button (click)="restoreTag(item.id)" class="underline">恢復</button>
-          </div>
+  </div>
+  <div class="page-body">
+    @if (!loading) {
+      <div class="section-meta">
+        @if (sorting) {
+          <span>拖曳右側把手，或按箭頭調整順序</span>
+        } @else {
+          <span>使用中 · {{ tagList.length }} 個</span>
+          @if (archivedTagList.length) {
+            <button class="text-action" [attr.aria-expanded]="showArchived" (click)="showArchived = !showArchived">
+              已封存 {{ archivedTagList.length }} 個
+              <i class="fas" [class.fa-chevron-up]="showArchived" [class.fa-chevron-down]="!showArchived" aria-hidden="true"></i>
+            </button>
+          }
+        }
+      </div>
+      @if (showArchived) {
+        <div class="ledger-list archived" data-tone="neutral">
+          @for (item of archivedTagList; track item.id) {
+            <div class="ledger-row">
+              <i class="row-icon" [ngClass]="item.tagIconName" aria-hidden="true"></i>
+              <span class="row-copy">{{ item.tagName }}</span>
+              <button class="text-action" [attr.aria-label]="'恢復' + item.tagName" (click)="restoreTag(item.id)">恢復</button>
+            </div>
+          }
+        </div>
+      }
+      <div class="ledger-list" cdkDropList [cdkDropListDisabled]="!sorting" (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)">
+        @for (item of tagList; track item.id; let index = $index) {
+          @if (sorting) {
+            <div class="ledger-row sortable" cdkDrag [attr.data-tone]="transactionType">
+              <i class="row-icon" [ngClass]="item.tagIconName" aria-hidden="true"></i>
+              <span class="row-copy row-title">{{ item.tagName }}</span>
+              <button class="icon-action" [disabled]="$first" [attr.aria-label]="'上移' + item.tagName" (click)="move(index, index - 1)">
+                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+              </button>
+              <button class="icon-action" [disabled]="$last" [attr.aria-label]="'下移' + item.tagName" (click)="move(index, index + 1)">
+                <i class="fas fa-arrow-down" aria-hidden="true"></i>
+              </button>
+              <span class="icon-action" cdkDragHandle aria-hidden="true"><i aria-hidden="true" class="fas fa-grip-lines"></i></span>
+            </div>
+          } @else {
+            <button class="ledger-row" (click)="editTag(item.id)">
+              <i class="row-icon" [ngClass]="item.tagIconName" aria-hidden="true"></i>
+              <span class="row-copy row-title">{{ item.tagName }}</span>
+              <i class="fas fa-chevron-right chevron" aria-hidden="true"></i>
+            </button>
+          }
+        } @empty {
+          @if (!error) {
+            <div class="empty-state">
+              <i class="fas fa-tags" aria-hidden="true"></i>
+              <p>尚無{{ transactionType === 'expense' ? '支出' : '收入' }}類別</p>
+            </div>
+          }
         }
       </div>
     }
-    <div class="space-y-2" cdkDropList (cdkDropListDropped)="dropTag($event)">
-      @for (item of tagList ; track item.id) {
-      <div
-        class="flex items-center justify-between px-4 py-3 bg-gray-700"
-        (click)="goToEditTag(item.id)"
-      >
-        <div class="flex items-center">
-          <i [ngClass]="item.tagIconName"></i>
-        </div>
-        <span cdkDrag [cdkDragDisabled]="!isDrop">
-          {{ item.tagName }}
-          @if (!isDrop) { &gt; } @else {
-          <i class="fas fa-bars me-1"></i>
-          }
-        </span>
-      </div>
+  </div>
+  @if (error) {
+    <div role="alert" class="page-body error-text">
+      {{ error }}
+      @if (!sorting) {
+        <button class="text-action" (click)="load(transactionType)">重新載入</button>
       }
     </div>
-  </div>
-  <div class="sticky bottom-0">
-    <div class="flex justify-around items-center bg-gray-500">
-      @if (!isDrop) {
-      <button class="p-4 flex-1" (click)="onClickAddTag()">
-        <i class="fas fa-plus"></i>
-      </button>
-      } @else {
-      <button (click)="onConfirm()" class="flex-1 p-4">確認</button>
-      <button (click)="doDropList()" class="flex-1 p-4 bg-gray-600">
-        取消
-      </button>
-      }
-    </div>
-  </div>
-</div>
+  }
+  <footer class="footer-actions">
+    @if (sorting) {
+      <button class="action-btn secondary" (click)="cancelSorting()">取消</button>
+      <button class="action-btn" (click)="saveOrder()">儲存排序</button>
+    } @else {
+      <button class="action-btn" (click)="editTag()"><i class="fas fa-plus" aria-hidden="true"></i>新增類別</button>
+    }
+  </footer>
+</main>

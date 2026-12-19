@@ -1,3 +1,12 @@
-:host {
-  display: block;
+.signin {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 23rem);
+  gap: 18px;
+  padding: 32px 22px;
+  border-radius: var(--round);
+  background: var(--surface);
+  text-align: center;
 }
+h1 { font-size: 1.6rem; font-weight: 650; letter-spacing: -.025em; }
+.row-icon { width: 58px; height: 58px; border-radius: 18px; font-size: 1.6rem; }

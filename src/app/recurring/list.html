@@ -1,209 +1,160 @@
-<div class="min-h-dvh bg-gray-800 text-white">
-  <div class="flex items-center justify-between p-4">
-    <button routerLink="/setting" aria-label="返回設定">
-      <i class="fas fa-arrow-left"></i>
-    </button>
-    <h1 class="text-lg font-semibold">定期收支</h1>
-    <button routerLink="/" aria-label="返回總覽">
-      <i class="fas fa-home"></i>
-    </button>
+<main class="page">
+  <div class="page-sticky">
+    <app-page-header title="定期收支" backTo="/setting" backLabel="返回設定">
+      <a class="icon-action" routerLink="/" aria-label="返回總覽"><i aria-hidden="true" class="fas fa-home"></i></a>
+    </app-page-header>
+    <div class="ledger-tabs" role="group" aria-label="定期收支檢視">
+      <button [attr.aria-pressed]="!managing" (click)="managing = false">每月明細</button>
+      <button [attr.aria-pressed]="managing" (click)="managing = true">管理規則</button>
+    </div>
   </div>
-  <div class="flex justify-between items-center bg-gray-700">
-    <button aria-label="上個月" class="p-4" (click)="move(-1)">
-      <i class="fas fa-chevron-left"></i>
-    </button>
-    <span class="text-xl">{{ date.format('YYYY/MM') }}</span>
-    <button aria-label="下個月" class="p-4" (click)="move(1)">
-      <i class="fas fa-chevron-right"></i>
-    </button>
-  </div>
-  <button routerLink="/pending" class="flex w-full justify-between p-4">
-    <span><i class="fas fa-bell mr-2"></i>待確認收支</span>
-    <span>{{ db.loading || db.error ? '—' : db.outstanding.length }} 筆 &gt;</span>
-  </button>
-  @if (message) {
-    <p role="status" class="p-3 text-center bg-gray-600">{{ message }}</p>
-  }
-  @if (db.loading) {
-    <p class="p-4 text-center">載入中…</p>
-  } @else if (db.error) {
-    <button class="p-4 underline" (click)="refresh()">{{ db.error }}</button>
-  } @else {
-    @for (kind of kinds; track kind) {
-      <div
-        class="flex items-center justify-between px-4 py-3"
-        [class.bg-red-600]="kind === 'expense'"
-        [class.bg-green-600]="kind === 'income'"
-      >
-        <span>定期{{ kind === 'expense' ? '支出' : '收入' }} · 預估 $ {{ sum(kind) | number }}</span>
-        <button
-          [routerLink]="kind === 'expense' ? '/addExpense' : '/addIncome'"
-          [queryParams]="{ date: date.format('YYYY-MM-DD'), repeat: 1 }"
-          [attr.aria-label]="kind === 'expense' ? '新增定期支出' : '新增定期收入'"
-          class="rounded-full w-10 h-10 bg-black/20"
-        >
-          <i class="fas fa-plus"></i>
-        </button>
+  <section class="page-body">
+    @if (!managing) {
+      <div class="month-nav">
+        <button class="icon-action" aria-label="上個月" (click)="move(-1)"><i aria-hidden="true" class="fas fa-chevron-left"></i></button>
+        <h2 aria-live="polite">{{ date.format('YYYY 年 M 月') }}</h2>
+        <button class="icon-action" aria-label="下個月" (click)="move(1)"><i aria-hidden="true" class="fas fa-chevron-right"></i></button>
       </div>
-      <div class="space-y-2 my-2">
-        @for (p of rows(kind); track p.id) {
-          <button
-            class="bg-gray-700 w-full text-left px-4 py-3"
-            (click)="expanded = expanded === p.id ? '' : p.id"
-          >
-            <div class="flex justify-between">
-              <span class="min-w-0 truncate pr-2">{{ p.name }}</span
-              ><span class="shrink-0"
-                >{{
-                  !p.value && p.status !== '已記帳'
-                    ? '未填金額'
-                    : (p.mode === '浮動金額' && p.status !== '已記帳' ? '約 $ ' : '$ ') + (p.value | number)
-                }}
-                <i
-                  class="fas ml-2 text-xs"
-                  [ngClass]="expanded === p.id ? 'fa-chevron-up' : 'fa-chevron-down'"
-                ></i
-              ></span>
-            </div>
-            <div class="flex gap-2 justify-between text-sm text-gray-300 mt-1 wrap-anywhere">
-              <span
-                >{{ p.due.slice(5).replace('-', '/') }} · 每月 ·
-                {{ p.terms ? '第 ' + p.period + ' / ' + p.terms + ' 期' : p.mode }} @if (p.bankName) { · {{ p.bankName }} }</span
-              >
-              <span class="shrink-0" [class.text-yellow-300]="p.status === '待確認'">{{
-                p.status === '預計' ? (p.auto ? '自動記帳' : '手動確認') : p.status
-              }}</span>
-            </div>
-          </button>
-          @if (expanded === p.id) {
-            <div class="p-4 space-y-2">
-              <div class="flex justify-between">
-                首次記帳日<span>{{ p.start }}</span>
-              </div>
-              <div class="flex justify-between">
-                記帳方式<span>{{ p.auto ? '自動記帳' : '手動確認' }}</span>
-              </div>
-              @if (p.terms) {
-                <div class="flex justify-between">
-                  分期總額<span>$ {{ p.amount | number }}</span>
-                </div>
-                <div class="flex justify-between">
-                  後續期款合計<span
-                    >$ {{ (p.period === p.terms ? 0 : p.amount - p.period * p.each) | number }}</span
-                  >
-                </div>
-                <div class="flex justify-between">
-                  最後一期<span>{{ last(p.start, p.terms) }}</span>
-                </div>
-              }
-              @if (p.status === '待確認') {
-                <button
-                  class="bg-gray-600 p-3 w-full"
-                  [routerLink]="kind === 'expense' ? '/addExpense' : '/addIncome'"
-                  [queryParams]="{ date: p.due, confirm: p.id, from: 'recurring' }"
-                >
-                  確認{{ kind === 'expense' ? '支出' : '收入' }}
-                </button>
-              }
-              @if (p.status === '已略過') {
-                <button class="underline" [disabled]="busy" (click)="restore(p.id)">恢復本次</button>
-              }
-            </div>
-          }
-        } @empty {
-          <div class="p-4 text-gray-300">本月沒有項目</div>
-        }
-      </div>
+      <a routerLink="/pending" class="ledger-row inbox" data-tone="pending">
+        <span class="row-icon"><i aria-hidden="true" class="fas fa-bell"></i></span>
+        <span class="row-copy row-title">待確認收支</span>
+        <span class="row-end wait-text">{{ db.loading || db.error ? '—' : db.outstanding.length }} 筆</span>
+        <i aria-hidden="true" class="fas fa-chevron-right chevron"></i>
+      </a>
     }
-    <h2 class="px-4 pt-6 pb-2 font-semibold">管理每月規則</h2>
-    <p class="px-4 pb-2 text-sm text-gray-300">
-      每日 00:05（台灣時間）處理到期項目。當月若無指定日期，改用月底。
-    </p>
-    <p class="px-4 pb-3 text-sm text-gray-300">變更銀行及款項來源會套用至待確認與未來各期。其他變更只影響未來各期，暫停期間不補記。</p>
-    <div class="space-y-2 pb-8">
-      @for (plan of db.plans; track plan.id) {
-        <button
-          class="bg-gray-700 text-left flex items-center justify-between px-4 py-3 w-full gap-3"
-          [disabled]="busy || !plan.next"
-          (click)="edit(plan)"
-        >
-          <span class="min-w-0 break-words"
-            >{{ plan.name }}
-            <span class="block text-sm text-gray-300"
-              >{{ plan.kind === 'income' ? '收入' : '支出' }} · {{ modes[plan.mode] }} · 每月
-              {{ +plan.start.slice(8) }} 日</span>
-            @if (plan.bankName) {
-              <span class="block text-sm text-gray-300 wrap-anywhere"><i class="fas fa-university mr-1"></i>{{ plan.bankName }}</span>
-            }
-            @if (plan.archived) {
-              <span class="text-sm text-yellow-300">分類已封存，請改選分類</span>
-            }
-          </span>
-          <span class="shrink-0"
-            >{{ !plan.next ? '已結束' : !plan.active ? '已暫停' : plan.next }}
-            @if (plan.next) {
-              <i class="fas fa-chevron-down ml-2 text-xs"></i>
-            }
-          </span>
-        </button>
-        @if (editing?.id === plan.id && editing; as draft) {
-          <div class="p-4 space-y-4">
-            <label class="flex items-center justify-between"
-              >名稱<input class="w-3/5 p-2 bg-gray-700" maxlength="120" [(ngModel)]="draft.name"
-            /></label>
-            <label class="flex items-center justify-between"
-              >{{ plan.terms ? '分期總額' : plan.mode === 'variable' ? '預估金額' : '每月金額' }}
-              <input
-                class="w-3/5 p-2 bg-gray-700 disabled:text-gray-400"
-                type="number"
-                step="0.01"
-                min="0"
-                inputmode="decimal"
-                [disabled]="!!plan.terms"
-                [(ngModel)]="amount"
-              />
-            </label>
-            <label class="flex items-center justify-between"
-              >分類
-              <select class="w-3/5 p-2 bg-gray-700" [(ngModel)]="draft.tagId">
-                @for (t of tags; track t.id) {
-                  <option [value]="t.id">{{ t.tagName }}</option>
+    @if (message) { <p role="status" class="notice mt-3">{{ message }}</p> }
+    @if (db.loading) {
+      <p class="empty-state" role="status">載入中…</p>
+    } @else if (db.error) {
+      <button class="text-action" (click)="refresh()">{{ db.error }}</button>
+    } @else if (!managing) {
+      @for (kind of kinds; track kind) {
+        @let label = kind === 'expense' ? '支出' : '收入';
+        @let form = kind === 'expense' ? '/addExpense' : '/addIncome';
+        <div class="group-head" [attr.data-tone]="kind">
+          <h2>定期{{ label }}</h2>
+          <span class="money tone-text">預估 $ {{ sum(kind) | number }}</span>
+          <button [routerLink]="form" [queryParams]="{ date: date.format('YYYY-MM-DD'), repeat: 1 }"
+            [attr.aria-label]="'新增定期' + label" class="icon-action">
+            <i aria-hidden="true" class="fas fa-plus"></i>
+          </button>
+        </div>
+        <div class="ledger-list group-list">
+          @for (p of rows(kind); track p.id) {
+            <article [attr.data-tone]="kind">
+              <button class="ledger-row" [class.large-value]="p.value >= 10000000" [attr.aria-expanded]="expanded === p.id"
+                (click)="expanded = expanded === p.id ? '' : p.id">
+                <span class="row-icon"><i [ngClass]="p.iconName" aria-hidden="true"></i></span>
+                <span class="row-copy">
+                  <span class="row-title">{{ p.name }}</span>
+                  <span class="row-sub">{{ p.due.slice(5).replace('-', '/') }} ·
+                    {{ p.terms ? '第 ' + p.period + '/' + p.terms + ' 期' : p.mode }}
+                    @if (p.bankName) { · {{ p.bankName }} }
+                  </span>
+                </span>
+                <span class="row-end">
+                  <span class="money">{{
+                    !p.value && p.status !== '已記帳' ? '未填金額' :
+                    (p.mode === '浮動金額' && p.status !== '已記帳' ? '約 $ ' : '$ ') + (p.value | number)
+                  }}</span>
+                  <span class="row-sub" [class.wait-text]="p.status === '待確認'">
+                    {{ p.status === '預計' ? (p.auto ? '自動記帳' : '手動確認') : p.status }}
+                  </span>
+                </span>
+                <i aria-hidden="true" class="fas chevron" [ngClass]="expanded === p.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </button>
+              @if (expanded === p.id) {
+                <div class="schedule-details">
+                  <p>首次記帳日<span>{{ p.start.replaceAll('-', '/') }}</span></p>
+                  <p>記帳方式<span>{{ p.auto ? '自動記帳' : '手動確認' }}</span></p>
+                  @if (p.source) { <p>款項來源<span>{{ p.source }}</span></p> }
+                  @if (p.terms) {
+                    <p>分期總額<span>$ {{ p.amount | number }}</span></p>
+                    <p>後續期款合計<span>$ {{ (p.period === p.terms ? 0 : p.amount - p.period * p.each) | number }}</span></p>
+                    <p>最後一期<span>{{ last(p.start, p.terms).replaceAll('-', '/') }}</span></p>
+                  }
+                  @if (p.status === '待確認') {
+                    <button class="action-btn" [routerLink]="form" [queryParams]="{ date: p.due, confirm: p.id, from: 'recurring' }">
+                      確認{{ label }}
+                    </button>
+                  }
+                  @if (p.status === '已略過') {
+                    <button class="action-btn secondary" [disabled]="busy" (click)="restore(p.id)">恢復本次</button>
+                  }
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="hint-text text-center py-3">本月沒有定期{{ label }}</p>
+          }
+        </div>
+      }
+    } @else {
+      <div class="section-meta"><h2>每月規則</h2><span>下次記帳日</span></div>
+      <div class="ledger-list">
+        @for (plan of db.plans; track plan.id) {
+          <article [attr.data-tone]="plan.kind">
+            <button class="ledger-row" [attr.aria-expanded]="editing?.id === plan.id"
+              [disabled]="busy || !plan.next" (click)="edit(plan)">
+              <span class="row-icon"><i aria-hidden="true" class="fas" [ngClass]="plan.kind === 'expense' ? 'fa-arrow-up' : 'fa-arrow-down'"></i></span>
+              <span class="row-copy">
+                <span class="row-title">{{ plan.name }}</span>
+                <span class="row-sub">{{ plan.kind === 'income' ? '收入' : '支出' }} · {{ modes[plan.mode] }} · 每月 {{ +plan.start.slice(8) }} 日</span>
+                @if (plan.bankName) { <span class="row-sub"><i aria-hidden="true" class="fas fa-university mr-1"></i>{{ plan.bankName }}</span> }
+                @if (plan.archived) { <span class="row-sub wait-text">類別已封存，請改選類別</span> }
+              </span>
+              <span class="row-end text-sm">{{ !plan.next ? '已結束' : !plan.active ? '已暫停' : plan.next.replaceAll('-', '/') }}</span>
+              @if (plan.next) { <i aria-hidden="true" class="fas chevron" [ngClass]="editing?.id === plan.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i> }
+            </button>
+            @if (editing?.id === plan.id && editing; as draft) {
+              <div class="fields rule-editor">
+                <label class="field-row"><span><i aria-hidden="true" class="fas fa-pen"></i>名稱</span>
+                  <input maxlength="120" [(ngModel)]="draft.name" />
+                </label>
+                <label class="field-row">
+                  <span><i aria-hidden="true" class="fas fa-dollar-sign"></i>{{ plan.terms ? '分期總額' : plan.mode === 'variable' ? '預估金額' : '每月金額' }}</span>
+                  <input type="number" step="0.01" min="0" inputmode="decimal" [disabled]="!!plan.terms" [(ngModel)]="amount" />
+                </label>
+                <label class="field-row">
+                  <span><i aria-hidden="true" class="fas fa-tag"></i>類別</span>
+                  <select [(ngModel)]="draft.tagId" aria-label="類別">
+                    @for (t of tags; track t.id) { <option [value]="t.id">{{ t.tagName }}</option> }
+                  </select>
+                </label>
+                <app-bank-field #bankField [rule]="true" [kind]="plan.kind" [(bankId)]="draft.bankId" [(source)]="draft.source" />
+                @if (!draft.bankId && plan.mode !== 'variable') {
+                  <label class="field-row">
+                    <span><i aria-hidden="true" class="far fa-check-circle"></i>記帳方式</span>
+                    <select [(ngModel)]="draft.auto" aria-label="記帳方式">
+                      <option [ngValue]="false">手動確認</option>
+                      <option [ngValue]="true">自動記帳</option>
+                    </select>
+                  </label>
                 }
-              </select>
-            </label>
-            <app-bank-field #bankField [rule]="true" [kind]="plan.kind"
-              [(bankId)]="draft.bankId" [(source)]="draft.source" />
-            @if(draft.bankId){
-              <p class="text-sm text-gray-300">帳戶變更適用於待確認與未來各期，確認後才會更新餘額。</p>
-            } @else if (plan.mode !== 'variable') {
-              <label class="flex items-center justify-between"
-                >記帳方式
-                <select class="w-3/5 p-2 bg-gray-700" [(ngModel)]="draft.auto">
-                  <option [ngValue]="false">手動確認</option>
-                  <option [ngValue]="true">自動記帳</option>
-                </select>
-              </label>
+                <p class="field-caption">
+                  銀行與款項來源的變更會套用至待確認及未來各期，其他變更只影響未來各期。
+                  @if (draft.bankId) { 確認後才會更新餘額。 }
+                </p>
+                @if (editError) { <p role="alert" class="field-caption error">{{ editError }}</p> }
+                <div class="form-actions">
+                  <button class="action-btn secondary" [disabled]="busy" (click)="save(plan, !plan.active)">
+                    {{ plan.active ? '暫停規則' : '恢復規則' }}
+                  </button>
+                  <button class="action-btn" [disabled]="busy || bankField.unavailable() || bankField.loading()"
+                    (click)="save(draft, draft.active, true)">儲存變更</button>
+                </div>
+              </div>
             }
-            @if (editError) {
-              <p role="alert" class="text-yellow-300">{{ editError }}</p>
-            }
-            <div class="flex gap-3">
-              <button class="flex-1 py-3 bg-gray-600" [disabled]="busy" (click)="save(plan, !plan.active)">
-                {{ plan.active ? '暫停規則' : '恢復規則' }}
-              </button>
-              <button
-                class="flex-1 py-3 bg-green-700"
-                [disabled]="busy || bankField.unavailable()"
-                (click)="save(draft, draft.active, true)"
-              >
-                儲存變更
-              </button>
-            </div>
+          </article>
+        } @empty {
+          <div class="empty-state">
+            <i aria-hidden="true" class="fas fa-redo"></i>
+            <p>還沒有定期收支規則</p>
+            <button class="text-action" (click)="managing = false">到每月明細新增</button>
           </div>
         }
-      } @empty {
-        <p class="px-4 text-gray-300">點選上方 ＋ 建立第一筆規則。</p>
-      }
-    </div>
-  }
-</div>
+      </div>
+      <p class="hint-text">每日 00:05（台灣時間）處理到期項目。當月若無指定日期，改用月底。暫停期間不補記。</p>
+    }
+  </section>
+</main>

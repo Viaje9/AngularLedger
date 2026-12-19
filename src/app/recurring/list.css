@@ -1,0 +1,35 @@
+.month-nav, .group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.month-nav { margin: 9px -8px; }
+.month-nav h2 { font-size: 1.1875rem; font-weight: 600; }
+.month-nav button { font-size: .875rem; }
+.inbox { background: var(--surface); border-radius: var(--round); }
+.inbox .row-end { font-size: .9375rem; font-weight: 600; }
+.group-head { padding: 16px 0 8px 1px; }
+.group-head h2 { flex: none; font-weight: 600; }
+.group-head .money { font-size: .9375rem; margin-left: auto; font-weight: 600; }
+.group-head button { background: var(--band); color: white; width: 40px; height: 40px; margin-left: 4px; }
+.schedule-details {
+  display: grid;
+  gap: 9px;
+  background: #1d2c3e;
+  padding: 14px var(--inset);
+  font-size: .9rem;
+}
+.schedule-details p { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.schedule-details p span { color: white; }
+.schedule-details button { margin-top: 6px; }
+.rule-editor { border-top: 1px solid var(--line); background: #1d2c3e; }
+.rule-editor .action-btn { flex: 1; }
+.rule-editor .form-actions { display: flex; padding: 14px; gap: 10px; }
+.hint-text { margin: 14px 2px; }
+.group-list .row-icon { border-radius: 50%; }
+@media (max-width: 360px) {
+  .group-head { gap: 5px; }
+  .group-head .money { font-size: .86rem; }
+  .group-head button { margin-left: 0; }
+}

@@ -1,3 +1,9 @@
 :host {
   display: block;
+  width: clamp(190px, 30dvh, 248px);
+  max-width: 100%;
+  margin-inline: auto;
 }
+svg { display: block; width: 100%; }
+.caption { fill: var(--muted); }
+.centerText { font-weight: 600; }

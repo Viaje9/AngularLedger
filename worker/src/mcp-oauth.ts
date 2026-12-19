@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { accessSubject } from './auth';
 import { ApiError, type AppEnv, type Bindings } from './common';
-import { consentPage } from './mcp-consent';
+import { connectionsPage, consentPage } from './mcp-consent';
 
 export const READ_SCOPE = 'ledger:read';
 const CONSENT_TTL = 10 * 60_000;
@@ -134,7 +134,9 @@ export function authorizationRoutes(resolveSubject = accessSubject) {
         AND kind = 'access' AND session_id IS NULL AND expires_at_ms > ?) AS count`)
       .bind(c.get('accountId'), c.get('accessSubject'), Date.now(), c.get('accountId'), c.get('accessSubject'), Date.now())
       .first<{ count: number }>();
-    return c.html(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChatGPT 記帳授權</title><body><main><h1>ChatGPT 記帳授權</h1><p>目前有 ${grants?.count ?? 0} 個有效的唯讀連接。</p><p>撤銷後，ChatGPT 必須重新取得你的同意才能查詢帳本。</p><form action="/oauth/connections" method="post"><button type="submit">撤銷全部查詢授權</button></form></main></body></html>`);
+    const nonce = randomToken();
+    c.header('Content-Security-Policy', `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`);
+    return c.html(connectionsPage(grants?.count ?? 0, nonce));
   });
   app.post('/oauth/connections', async (c) => {
     if (c.req.header('Origin') !== oauthConfig(c.env).ledger) return c.json({ error: 'invalid_request' }, 400);

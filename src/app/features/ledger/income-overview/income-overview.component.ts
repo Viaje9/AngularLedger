@@ -1,7 +1,6 @@
 import { Schedule } from '@src/app/recurring/schedule';
 import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SharedModule } from '@src/app/shared/shared.module';
-import { TransactionType } from '@src/app/core/models/transaction-type.model';
 import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EditIncomeInitData, StatusEnum } from '../add-income/add-income.model';
@@ -9,7 +8,7 @@ import { LoaderService } from '@src/app/core/services/loader.service';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
 import dayjs from 'dayjs/esm';
-import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
+import { DayOverview } from '../day-overview';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { isValidDate } from '@src/app/utils/validator';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
@@ -18,7 +17,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
     selector: 'app-income-overview',
     imports: [
         SharedModule,
-        AngularMaterialDatepickerModule,
+        DayOverview,
     ],
     templateUrl: './income-overview.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -27,21 +26,12 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
 export class IncomeOverviewComponent implements OnInit {
   readonly schedule = new Schedule();
 
-  get TransactionTypeEnum() {
-    return TransactionTypeEnum
-  }
-
-  transactionType: TransactionType = this.TransactionTypeEnum.Income
-
   currentDate = new Date()
 
   ledgerItems: LedgerItem[] = []
   private listRequestId = 0
 
   showBudget = false
-  currentRangeBudget = 0
-  startDate = ''
-  endDate = ''
 
   constructor(
     private router: Router,
@@ -92,10 +82,6 @@ export class IncomeOverviewComponent implements OnInit {
 
   onDateChange() {
     this.getIncomeList()
-  }
-
-  formateDate(date: Date) {
-    return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`
   }
 
   onClickAdd() {

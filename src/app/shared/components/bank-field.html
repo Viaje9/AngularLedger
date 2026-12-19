@@ -1,19 +1,8 @@
-<div [class]="rule() ? 'space-y-4' : 'bg-white border-b border-gray-200 px-4 py-4'">
-  @let label = kind() === 'expense' ? '扣款帳戶' : '收款帳戶';
-  <label class="flex items-center justify-between gap-3">
-    <span class="shrink-0">
-      @if (!rule()) {
-        <i class="fas fa-university mr-3"></i>
-      }
-      {{ label }}</span
-    >
-    <select
-      [class]="rule() ? 'w-3/5 p-2 bg-gray-700' : 'text-right text-blue-700 min-w-0 max-w-3/5'"
-      [attr.aria-label]="label"
-      [ngModel]="bankId()"
-      (ngModelChange)="bankId.set($event)"
-      [disabled]="loading() || failed()"
-    >
+@let title = kind() === 'expense' ? '扣款帳戶' : '收款帳戶';
+<div [class]="rule() ? 'fields' : 'ledger-list fields'">
+  <label class="field-row">
+    <span><i class="fas fa-university" aria-hidden="true"></i>{{ title }}</span>
+    <select [attr.aria-label]="title" [(ngModel)]="bankId" [disabled]="loading() || failed()">
       @if (unavailable()) {
         <option [ngValue]="bankId()" disabled>{{ loading() ? '載入中…' : '請重新選擇' }}</option>
       }
@@ -24,52 +13,38 @@
     </select>
   </label>
   @if (failed()) {
-    <button type="button" (click)="load()" class="mt-2 text-sm underline">銀行帳戶載入失敗，點此重試</button>
+    <button type="button" (click)="load()" class="field-caption error w-full underline">銀行帳戶載入失敗，點此重試</button>
   }
   @if (!rule()) {
     @if (selected(); as bank) {
-      <div class="flex justify-between text-sm text-gray-500 mt-3">
-        <span>目前餘額</span><span>$ {{ bank.balanceMinor / 100 | number: '1.0-2' }}</span>
+      <div class="balances field-caption" aria-live="polite">
+        <span>目前餘額<strong>$ {{ bank.balanceMinor / 100 | number:'1.0-2' }}</strong></span>
+        @if (preview() !== null) {
+          <i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i>
+          <span>確認後餘額<strong>$ {{ preview()! / 100 | number:'1.0-2' }}</strong></span>
+        }
       </div>
-      @if (preview() !== null) {
-        <div class="flex justify-between text-sm text-blue-800 mt-2" aria-live="polite">
-          <span>確認後餘額</span><span>$ {{ preview()! / 100 | number: '1.0-2' }}</span>
-        </div>
-      }
-    }
-    @if (pending()) {
-      <p class="text-sm mt-3 text-gray-600">變更帳戶只適用本次。</p>
     }
   }
   @if (kind() === 'income') {
-    <label class="flex items-center justify-between mt-4 gap-3">
-      <span class="shrink-0">
-        @if (!rule()) {
-          <i class="fas fa-sign-in-alt mr-3"></i>
-        }
-        款項來源</span
-      >
-      <input
-        [ngModel]="source()"
-        (ngModelChange)="source.set($event)"
-        maxlength="45"
-        aria-label="款項來源"
-        placeholder="選填，例如公司匯款"
-        [class]="rule() ? 'w-3/5 p-2 bg-gray-700' : 'text-right min-w-0 w-3/5'"
-      />
+    <label class="field-row">
+      <span><i class="fas fa-sign-in-alt" aria-hidden="true"></i>款項來源</span>
+      <input [(ngModel)]="source" maxlength="45" aria-label="款項來源" placeholder="選填，例如公司匯款" />
     </label>
   }
-  @if ((rule() || recurring() || pending()) && !loading() && !failed() && !banks().length) {
-    <p class="mt-2 text-sm">可至<a class="underline" routerLink="/setting/banks">銀行帳戶</a>新增銀行。</p>
+  @if (pending()) {
+    <p class="field-caption">變更帳戶只適用本次。確認後才會記帳並更新餘額。</p>
   }
   @if (!rule() && !pending() && !recurring()) {
-    <div class="flex justify-between items-center mt-3 text-sm text-blue-700">
-      <a routerLink="/setting/banks">銀行帳戶</a>
+    <div class="shortcut-row">
+      <a class="text-action" routerLink="/setting/banks">銀行帳戶<i aria-hidden="true" class="fas fa-chevron-right chevron"></i></a>
       @if (banks().length >= 2) {
-        <a routerLink="/setting/transfer" [queryParams]="{ from: bankId() }"
-          ><i class="fas fa-exchange-alt mr-1"></i>帳戶間轉帳</a
-        >
+        <a class="text-action" routerLink="/setting/transfer" [queryParams]="{ from: bankId() }">
+          <i aria-hidden="true" class="fas fa-exchange-alt"></i>帳戶間轉帳
+        </a>
       }
     </div>
+  } @else if (!loading() && !failed() && !banks().length) {
+    <p class="field-caption">可至<a class="underline" routerLink="/setting/banks">銀行帳戶</a>新增銀行。</p>
   }
 </div>

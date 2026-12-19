@@ -80,7 +80,16 @@ async function consent(env, overrides = {}, subject = 'subject-a') {
     headers: { 'X-Test-Subject': subject },
   }, env);
   const html = await response.text();
-  return { response, consent: html.match(/name="consent" value="([^"]+)"/)?.[1] };
+  return { response, html, consent: html.match(/name="consent" value="([^"]+)"/)?.[1] };
+}
+function checkPageStyle(response, html) {
+  const nonce = html.match(/<style nonce="([^"]+)">/)?.[1];
+  assert.ok(nonce);
+  const csp = response.headers.get('Content-Security-Policy');
+  assert.ok(csp.includes(`style-src 'nonce-${nonce}'`));
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.doesNotMatch(html, /<script\b|<link\b/i);
 }
 async function approve(env, token, decision = 'allow', subject = 'subject-a', requestOrigin = ledger) {
   return form(site, env, `${ledger}/oauth/authorize`, { consent: token, decision },
@@ -147,6 +156,9 @@ test('授權拒絕、帳本身分、redirect、scope、PKCE、CSRF 與一次性 
   assert.equal((await consent(env, {}, 'unlinked')).response.status, 403);
   const pending = await consent(env);
   assert.equal(pending.response.headers.get('Referrer-Policy'), 'same-origin');
+  checkPageStyle(pending.response, pending.html);
+  assert.match(pending.html, /僅開放讀取/);
+  assert.match(pending.html, /銀行帳戶與定期收支/);
   assert.match(pending.response.headers.get('Content-Security-Policy'), /form-action 'self' https:\/\/chatgpt.com/);
   assert.equal((await approve(env, pending.consent, 'allow', 'subject-b')).status, 400);
   assert.equal((await approve(env, pending.consent, 'allow', 'subject-a', 'https://evil.test')).status, 400);
@@ -288,7 +300,10 @@ test('網站可撤銷全部 MCP 授權，不能撤銷另一帳本或由其他來
   const tokenB = await grantToken(env, 'subject-b');
   const page = await site.request(`${ledger}/oauth/connections`, { headers: { 'X-Test-Subject': 'subject-a' } }, env);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /目前有 1 個/);
+  const html = await page.text();
+  assert.match(html, /目前有 1 個/);
+  checkPageStyle(page, html);
+  assert.match(page.headers.get('Content-Security-Policy'), /form-action 'self';/);
   assert.equal((await site.request(`${ledger}/oauth/connections`, {}, env)).status, 403);
   assert.equal((await site.request(`${ledger}/oauth/connections`, { method: 'POST', headers: {
     'X-Test-Subject': 'subject-a', Origin: 'https://evil.test',

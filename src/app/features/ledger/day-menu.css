@@ -1,0 +1,25 @@
+/* The budget strip and its four navigation targets stay together above the safe area. */
+.day-menu {
+  display: flex;
+  background: #e5e7eb;
+  color: #111827;
+}
+.day-menu button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 16px 0 max(24px, var(--safe-bottom));
+  font-size: 1.125rem;
+  font-weight: 550;
+}
+.day-menu button[aria-current] { background: #9ca3af; }
+.day-menu i { font-size: 1rem; }
+.day-menu button:focus-visible { outline-color: #1646a2; }
+@media (max-height: 650px) {
+  .day-menu button { padding-block: 9px max(9px, var(--safe-bottom)); font-size: 1rem; gap: 4px; }
+}
+@media (max-height: 480px) {
+  .day-menu button { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+}
