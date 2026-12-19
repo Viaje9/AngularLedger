@@ -9,41 +9,41 @@ function page(title: string, nonce: string, content: string) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#162131">
+  <meta name="theme-color" content="#f4f4f3">
   <title>${title} · Angular Ledger</title>
   <style nonce="${nonce}">
     * { box-sizing: border-box; }
     body {
-      margin: 0; background: #0d1623; color: #f7f9fd; color-scheme: dark;
+      margin: 0; background: #e9e9e7; color: #292927; color-scheme: light;
       font: 400 1rem/1.55 "Avenir Next", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     }
     main {
       max-width: 36rem; min-height: 100dvh; margin: auto; overflow-wrap: anywhere;
       padding: calc(22px + env(safe-area-inset-top)) clamp(16px, 4vw, 28px) calc(24px + env(safe-area-inset-bottom));
-      background: #162131;
+      background: #f4f4f3;
     }
     header { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.125rem; }
-    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #2866da; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #474744; color: white; }
     h1 { font-size: clamp(1.35rem, 5vw, 1.6rem); line-height: 1.4; margin: 26px 0 12px; }
-    p, li span, footer { color: #b2c1d3; font-size: .9375rem; }
+    p, li span, footer { color: #666661; font-size: .9375rem; }
     p { margin: 0 0 16px; }
-    ul { padding: 0; margin: 0 0 18px; list-style: none; background: #223145; border-radius: 15px; }
+    ul { padding: 0; margin: 0 0 18px; list-style: none; background: white; border-radius: 15px; }
     li { padding: 14px 16px; }
-    li + li { border-top: 1px solid #37485f; }
+    li + li { border-top: 1px solid #e4e4e1; }
     li strong { font-weight: 600; }
     li span { display: block; margin-top: 3px; font-size: .875rem; }
-    .scope { color: #90c3ff; }
+    .scope { color: #196546; }
     form { display: flex; gap: 12px; }
     button, a {
       padding: 12px 10px; min-height: 48px; font: inherit; text-align: center;
       cursor: pointer; border-radius: 12px; font-weight: 600;
     }
-    button { flex: 1; background: #2d4057; color: white; border: 0; }
-    button[value=allow] { background: #2866da; }
-    .danger { background: #c52f40; }
-    button:hover { filter: brightness(1.1); }
-    :focus-visible { outline: 3px solid #90c3ff; outline-offset: 2px; }
-    a { display: block; margin-top: 10px; color: #90c3ff; text-decoration: none; }
+    button { flex: 1; background: #e4e4e1; color: inherit; border: 0; }
+    button[value=allow] { background: #474744; color: white; }
+    .danger { background: #a63a3d; color: white; }
+    button:hover { filter: brightness(.95); }
+    :focus-visible { outline: 3px solid #484845; outline-offset: 2px; }
+    a { display: block; margin-top: 10px; color: #484845; text-decoration: none; }
     footer { font-size: .875rem; margin-top: 16px; }
     @media (min-width: 640px) {
       main { border-radius: 20px; min-height: 0; margin: 5vh auto; }

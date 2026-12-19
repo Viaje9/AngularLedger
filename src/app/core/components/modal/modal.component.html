@@ -1,4 +1,4 @@
-<section class="dialog-body">
+<section class="dialog-body" [attr.data-tone]="data.tone">
   <div class="dialog-title">
     <h2>{{ data.title || '通知' }}</h2>
     @if (data.showCrossBtn !== false && data.showCancelBtn !== false) {

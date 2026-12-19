@@ -26,7 +26,7 @@
   border: 3px solid var(--surface);
   font-size: .875rem;
 }
-.swap:hover { background: #3979ef; }
+.swap:hover { background: var(--text); }
 .transfer > div:last-child { padding-top: 16px; }
 .transfer > div:first-child { padding-bottom: 24px; }
 .transfer select { font-weight: 500; }

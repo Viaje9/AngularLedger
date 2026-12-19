@@ -10,7 +10,7 @@
   inset: 0;
   border-radius: inherit;
 }
-.rowlink:hover { background: #ffffff0a; }
+.rowlink:hover { background: var(--hover); }
 .line {
   display: flex;
   gap: 8px;

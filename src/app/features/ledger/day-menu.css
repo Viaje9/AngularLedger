@@ -1,8 +1,9 @@
 /* The budget strip and its four navigation targets stay together above the safe area. */
 .day-menu {
   display: flex;
-  background: #e5e7eb;
-  color: #111827;
+  background: var(--surface);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
 }
 .day-menu button {
   flex: 1;
@@ -14,9 +15,11 @@
   font-size: 1.125rem;
   font-weight: 550;
 }
-.day-menu button[aria-current] { background: #9ca3af; }
+.day-menu button[aria-current] {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--accent);
+}
 .day-menu i { font-size: 1rem; }
-.day-menu button:focus-visible { outline-color: #1646a2; }
 @media (max-height: 650px) {
   .day-menu button { padding-block: 9px max(9px, var(--safe-bottom)); font-size: 1rem; gap: 4px; }
 }

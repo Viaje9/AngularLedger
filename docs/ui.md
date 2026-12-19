@@ -36,7 +36,8 @@
 | 扣款、收款與餘額預覽 | [`BankField`](../src/app/shared/components/bank-field.html) |
 | 統計和搜尋共用的日期區間、交易明細 | [`DateRange`](../src/app/features/search/date-range.ts) 和 [`ExpenseResults`](../src/app/features/search/expense-results.ts) |
 
-- `data-tone` 設在頁面、群組或單筆上。支出用 `expense`，收入用 `income`，銀行用 `bank`，待確認用 `pending`。搭配文字或正負號說明狀態。
+- 頁面使用淺灰底 `--canvas`，列表和輸入框使用白底 `--surface`。支出用柔和紅，收入用綠，通用操作和銀行頁面使用中性色。調整底色時同步檢查 `index.html`、`manifest.webmanifest` 和授權頁。
+- `data-tone` 設在頁面、群組或單筆上。支出用 `expense`，收入用 `income`，銀行用 `bank`，待確認用 `pending`。用 `--band` 設定色塊和主要按鈕，`--accent` 設定文字和圖示。搭配文字或正負號說明狀態。
 - 列表左側使用 `.row-icon` 和 `.row-copy`，標題與補充資料分別使用 `.row-title` 和 `.row-sub`。金額放在 `.row-end` 內的 `.money`。窄螢幕上的長金額可加 `.large-value` 到該列。
 - 頁首搭配篩選分頁時，用 `.page-sticky` 包住頁首和 `.ledger-tabs`。分頁用按鈕和 `aria-pressed` 表示選擇狀態。純圖示按鈕要有 `aria-label`，裝飾圖示加 `aria-hidden="true"`。
 - 日期與備註有取消按鈕時，先保留草稿，按確認才套用。定期收支的餘額試算只供預覽。
@@ -45,5 +46,7 @@
 ## 驗收
 
 使用本機模擬資料檢查手機直向、橫向和桌面。特別留意 320px 寬度、長銀行名稱、大額交易、空清單、載入失敗、鍵盤操作與彈窗取消。首頁四個選單維持同一列，預算開啟時也維持單列。統計切換期間時，日期、總額與清單要一致。
+
+在手機上開啟支出備註，確認中英文長備註會顯示省略號，右側刪除按鈕保持可見，清單只能上下捲動。選取後輸入框和記帳草稿都要保留全文。鍵盤彈出時輸入列下方只留 8px，收起時恢復底部安全區。只聚焦或雙指縮放時也要保留安全區。
 
 完整測試及正式建置使用 `npm run ci:cloudflare`。

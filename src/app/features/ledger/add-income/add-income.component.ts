@@ -170,6 +170,7 @@ export class AddIncomeComponent implements OnInit {
     this.draftDescription = this.description;
     this.modalService.openConfirm({
       title: '收入備註',
+      tone: 'income',
       okText: '完成',
       outsideClose: true,
       contentTemplateRef: this.templateRef,

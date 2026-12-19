@@ -4,7 +4,7 @@
   (retry)="refreshSchedule()" (add)="goToAdd()" (edit)="goToEditExpense($event)"
   (changeKind)="goToIncome()" (statistics)="onClickStatistics()">
     @if(showBudget) {
-    <a routerLink="/setting/budget" class="block bg-red-300 p-4 text-red-900" aria-label="預算編列">
+    <a routerLink="/setting/budget" class="budget-strip block p-4" aria-label="預算編列">
       <div #budgetRow class="budget-row flex justify-between items-center gap-x-1 whitespace-nowrap overflow-x-auto max-[350px]:-mx-2.5">
         <div class="flex">
           <div class="mr-1 flex flex-col items-center">

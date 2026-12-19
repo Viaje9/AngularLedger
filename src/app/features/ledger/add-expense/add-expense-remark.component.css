@@ -21,10 +21,15 @@
 .remark-options {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
   border-radius: var(--round);
   overscroll-behavior: contain;
 }
 .option {
+  /* 長備註不能撐寬 CDK 用來定位所有列的容器。 */
+  contain: inline-size;
   display: flex;
   align-items: center;
   height: 60px;
@@ -45,4 +50,5 @@
 .option .icon-action { color: var(--muted); }
 .option:last-child { border-radius: 0 0 var(--round) var(--round); border-bottom: 0; }
 .footer-actions { flex: none; }
+.keyboard-open .footer-actions { padding-bottom: 8px; }
 .footer-actions .action-btn { flex: none; width: auto; padding-inline: 20px; }

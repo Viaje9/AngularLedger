@@ -39,10 +39,10 @@
   min-width: 72px;
   background: var(--lift);
   border: 0;
-  color: white;
+  color: var(--text);
   border-radius: 10px;
 }
-.mat-datepicker-content .date-range-action:last-child { background: var(--brand); }
+.mat-datepicker-content .date-range-action:last-child { background: var(--brand); color: white; }
 @media (max-width: 639px) {
   .cdk-overlay-pane.ledger-modal { align-self: end; }
   .ledger-modal .mat-mdc-dialog-surface { border-radius: 18px 18px 0 0; }

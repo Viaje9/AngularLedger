@@ -15,15 +15,15 @@
 // Define the palettes for your theme using the Material Design palettes available in palette.scss
 // (imported above). For each palette, you can optionally specify a default, lighter, and darker
 // hue. Available color palettes: https://material.io/design/color/
-$angular-ledger-primary: mat.m2-define-palette(mat.$m2-blue-palette, 300);
-$angular-ledger-accent: mat.m2-define-palette(mat.$m2-teal-palette, 300);
+$angular-ledger-primary: mat.m2-define-palette(mat.$m2-grey-palette, 800, 200, 900);
+$angular-ledger-accent: mat.m2-define-palette(mat.$m2-grey-palette, 700, 200, 900);
 
 // The warn palette is optional (defaults to red).
 $angular-ledger-warn: mat.m2-define-palette(mat.$m2-red-palette);
 
 // Create the theme object. A theme consists of configurations for individual
 // theming systems such as "color" or "typography".
-$angular-ledger-theme: mat.m2-define-dark-theme((
+$angular-ledger-theme: mat.m2-define-light-theme((
   color: (
     primary: $angular-ledger-primary,
     accent: $angular-ledger-accent,

@@ -8,7 +8,7 @@ dialog {
   background: var(--surface);
   max-height: 94dvh;
 }
-dialog::backdrop { background: #060e1bb8; }
+dialog::backdrop { background: rgb(30 30 26 / 45%); }
 @media (min-width: 640px) {
   dialog { margin: auto; border-radius: 18px; }
 }
@@ -17,8 +17,8 @@ dialog::backdrop { background: #060e1bb8; }
   bottom: calc(24px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
-  background: #f8fafc;
-  color: var(--canvas);
+  background: var(--text);
+  color: var(--surface);
   border-radius: 24px;
   padding: 10px 18px;
   box-shadow: 0 2px 10px #0003;

@@ -102,6 +102,10 @@ export class AddExpenseRemarkComponent implements OnInit, AfterViewInit, OnDestr
     const page = this.page()?.nativeElement;
     if (!page) return;
     const viewport = window.visualViewport;
+    // iOS 鍵盤已覆蓋底部安全區。扣掉縮放影響，避免自動聚焦或縮放時也移除留白。
+    const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight);
+    const keyboardOpen = !!viewport && layoutHeight - viewport.height * viewport.scale > 100;
+    page.classList.toggle('keyboard-open', keyboardOpen);
     page.style.top = `${viewport?.offsetTop ?? 0}px`;
     page.style.left = `${viewport?.offsetLeft ?? 0}px`;
     page.style.width = `${viewport?.width ?? window.innerWidth}px`;

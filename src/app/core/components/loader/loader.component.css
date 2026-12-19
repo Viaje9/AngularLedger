@@ -7,8 +7,8 @@
   justify-content: center;
   flex-direction: column;
   gap: 10px;
-  color: white;
-  background: #0d1623a8;
+  color: var(--text);
+  background: color-mix(in srgb, var(--canvas) 86%, transparent);
   animation: reveal .18s ease .15s both;
 }
 #loadingOverlay i { font-size: 1.65rem; }

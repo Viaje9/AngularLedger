@@ -1,7 +1,10 @@
 :host {
   display: block;
 }
-
+.budget-strip {
+  background: color-mix(in srgb, var(--band) 13%, var(--surface));
+  color: color-mix(in srgb, var(--spending) 70%, var(--text));
+}
 
 .budget-row .text-xl {
   font-size: var(--amount-size, var(--text-xl));

@@ -7,38 +7,40 @@
   --round: 15px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --bar-height: calc(60px + env(safe-area-inset-top, 0px));
-  --canvas: #162131;
-  --surface: #223145;
-  --lift: #2d4057;
-  --line: #37485f;
-  --muted: #b2c1d3;
-  --text: #f7f9fd;
-  --link: #90c3ff;
-  --brand: #2866da;
-  --spending: #ff9897;
-  --earning: #67dfac;
-  --waiting: #ffd085;
+  --canvas: #f4f4f3;
+  --surface: #fff;
+  --lift: #eaeae8;
+  --line: #e4e4e1;
+  --muted: #666661;
+  --text: #292927;
+  --link: #484845;
+  --brand: #474744;
+  --spending: #a63a3d;
+  --earning: #196546;
+  --waiting: #865211;
+  --hover: rgb(42 38 31 / 5%);
   --accent: var(--link);
   --band: var(--brand);
   --font: "Avenir Next", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
+  accent-color: var(--brand);
   font-family: var(--font);
-  background: #0d1623;
+  background: #e9e9e7;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   -webkit-text-size-adjust: 100%;
 }
 [data-tone="expense"] {
-  --band: #dc3036;
+  --band: #ba4a4a;
   --accent: var(--spending);
 }
 [data-tone="income"] {
-  --band: #108153;
+  --band: #247655;
   --accent: var(--earning);
 }
 [data-tone="bank"] {
-  --band: #265fd2;
-  --accent: var(--link);
+  --band: #505550;
+  --accent: var(--band);
 }
 [data-tone="neutral"] { --accent: var(--muted); }
 [data-tone="pending"] { --accent: var(--waiting); }
@@ -72,10 +74,10 @@ button, a {
 }
 button:disabled, input:disabled, select:disabled { opacity: .55; cursor: default; }
 input, select, textarea { min-width: 0; font-size: 1rem; }
-input::placeholder, textarea::placeholder { color: #9aafc7; opacity: 1; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 select { text-overflow: ellipsis; }
 option { color: var(--text); background: var(--surface); }
-:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 button:enabled:active, a:active { opacity: .78; }
 :where(.page, .day-view, .dialog-body) { overflow-wrap: anywhere; }
 .page {
@@ -96,7 +98,7 @@ app-page-header, .page-sticky {
   grid-template-columns: 1fr minmax(0, max-content) 1fr;
   align-items: center;
   padding: calc(8px + env(safe-area-inset-top, 0px)) var(--gutter) 8px;
-  color: white;
+  color: var(--text);
 }
 .page-bar h1 {
   max-width: min(50vw, 21rem);
@@ -132,12 +134,13 @@ app-page-header, .page-sticky {
 }
 .bar-action { white-space: nowrap; }
 .bar-action.save {
-  background: var(--brand);
+  background: var(--band);
   color: white;
   min-height: 40px;
   padding-inline: 14px;
   border-radius: 10px;
 }
+:where(.bar-action.save, .action-btn:not(.secondary)):focus-visible { outline-color: white; }
 .page-body { padding-inline: var(--gutter); }
 .section-heading, .section-meta {
   display: flex;
@@ -157,7 +160,7 @@ app-page-header, .page-sticky {
   display: block;
   padding: 12px 14px;
   color: var(--link);
-  background: #203956;
+  background: var(--lift);
   border-radius: 10px;
   font-size: .875rem;
   line-height: 1.6;
@@ -187,7 +190,7 @@ app-page-header, .page-sticky {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
   color: var(--accent);
   font-size: 1rem;
 }
@@ -203,7 +206,7 @@ app-page-header, .page-sticky {
   font-weight: 400;
 }
 .row-end .money { display: block; line-height: 1.4; font-size: 1.0625rem; font-weight: 600; }
-.chevron { font-size: .75rem; flex: none; color: #93a9c3; }
+.chevron { font-size: .75rem; flex: none; color: #858580; }
 .tone-text { color: var(--accent); }
 .wait-text { color: var(--waiting); }
 .ledger-tabs {
@@ -243,10 +246,10 @@ app-page-header, .page-sticky {
   font-weight: 600;
   text-align: center;
   color: white;
-  background: var(--brand);
+  background: var(--band);
 }
 .action-btn.secondary { color: var(--text); background: var(--lift); }
-.action-btn.danger { background: #c52f40; }
+.action-btn.danger { background: var(--spending); }
 .cancel-link { display: block; width: 100%; min-height: 48px; color: var(--muted); }
 .danger-link { color: var(--spending); }
 .footer-actions {
@@ -271,7 +274,7 @@ app-page-header, .page-sticky {
 .empty-state > i { color: var(--accent); font-size: 2rem; }
 @media (hover: hover) {
   button.ledger-row:enabled:hover, a.ledger-row:hover, button.field-row:enabled:hover,
-  .icon-action:hover, .ledger-tabs > button:enabled:hover { background-color: #ffffff0a; }
+  .icon-action:hover, .ledger-tabs > button:enabled:hover { background-color: var(--hover); }
   .action-btn:enabled:hover, .bar-action.save:enabled:hover { filter: brightness(1.1); }
   .text-action:hover { text-decoration: underline; }
 }

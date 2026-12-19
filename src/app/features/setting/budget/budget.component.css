@@ -3,7 +3,7 @@
   position: relative;
   width: 48px;
   height: 28px;
-  background: #52677f;
+  background: #858580;
   border-radius: 99px;
   cursor: pointer;
 }
@@ -18,7 +18,7 @@
   border-radius: 50%;
   transition: transform .16s ease;
 }
-.switch:checked { background: var(--brand); }
+.switch:checked { background: var(--earning); }
 .switch:checked::before { transform: translateX(20px); }
 .switch:focus-visible { outline-offset: 2px; }
 .cycle-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
