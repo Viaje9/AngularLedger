@@ -63,7 +63,9 @@ export class PendingList {
     this.busy = true;
     const ids = [...this.selected];
     try {
-      await decideRecurring({ body: { action: 'confirm', ids }, throwOnError: true });
+      const banks = new Map(this.rows.map(p => [p.id, p.bankId]));
+      const expectedBankIds = ids.map(id => banks.get(id) ?? null);
+      await decideRecurring({ body: { action: 'confirm', ids, expectedBankIds }, throwOnError: true });
       this.reset();
       this.message = '已記帳 ' + ids.length + ' 筆';
     } catch {

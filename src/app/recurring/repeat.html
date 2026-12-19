@@ -2,7 +2,7 @@
   <div class="p-4 bg-gray-100 flex justify-between">
     <span class="min-w-0 break-words"
       ><i class="fas fa-redo mr-2"></i>{{ p.due }} · {{ p.name }} ·
-      {{ p.value ? (p.mode === '浮動金額' ? '預估 $ ' : '$ ') + (p.value | number) : '請輸入金額' }}</span
+      <span class="inline-block">{{ p.value ? (p.mode === '浮動金額' ? '預估 $ ' : '$ ') + (p.value | number) : '請輸入金額' }}</span></span
     >
     <button type="button" class="underline shrink-0 ml-3" [disabled]="draft.busy" (click)="draft.skip()">
       略過本次
@@ -50,7 +50,12 @@
     @if ((draft.start ?? (date | date: 'yyyy-MM-dd') ?? '') < draft.today) {
       <p class="px-4 py-2 text-amber-800 bg-amber-50">會從首次記帳日開始補列，過去的款項須逐筆或批次確認。</p>
     }
-    @if (draft.mode === '浮動金額') {
+    @if (bankId) {
+      <div class="p-4 bg-gray-100 text-sm">
+        <div class="flex justify-between mb-1"><span>記帳方式</span><strong>手動確認</strong></div>
+        每月到期列入待確認，確認後才會{{draft.kind==='expense'?'扣除':'增加'}}帳戶餘額。
+      </div>
+    } @else if (draft.mode === '浮動金額') {
       <p class="p-4 bg-gray-100">上方預估金額可留空，確認實際金額後才記帳。</p>
     } @else {
       <label class="p-4 border-b flex justify-between"

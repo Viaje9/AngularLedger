@@ -14,6 +14,16 @@ export const SETTING_ROUTES: Routes = [
         component: SettingComponent,
       },
       {
+        path: 'transfer', loadComponent: () => import('./banks').then(m => m.Banks),
+      },
+      {
+        path: 'banks/:bank', loadComponent: () => import('./banks').then(m => m.Banks),
+      },
+      {
+        path: 'banks',
+        loadComponent: () => import('./banks').then(m => m.Banks),
+      },
+      {
         path: 'tagsManage',
         component: TagsManageComponent,
       },

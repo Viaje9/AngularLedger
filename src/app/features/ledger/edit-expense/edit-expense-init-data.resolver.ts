@@ -17,6 +17,7 @@ export const EditExpenseInitDataResolver: ResolveFn<EditExpenseInitData | void> 
           price: result.price,
           tagId: result.tagId,
           description: result.description,
+          bankId: result.bankId ?? null,
         }
     }).catch(() => {
       router.navigate(['/'])

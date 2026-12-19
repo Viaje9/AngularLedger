@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArchiveTagData, ArchiveTagErrors, ArchiveTagResponses, ChangeRecurringPlanData, ChangeRecurringPlanErrors, ChangeRecurringPlanResponses, CreateEntryData, CreateEntryErrors, CreateEntryResponses, CreateRecurringPlanData, CreateRecurringPlanErrors, CreateRecurringPlanResponses, CreateSavedDescriptionData, CreateSavedDescriptionErrors, CreateSavedDescriptionResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DecideRecurringData, DecideRecurringErrors, DecideRecurringResponses, DeleteBudgetData, DeleteBudgetErrors, DeleteBudgetResponses, DeleteEntryData, DeleteEntryErrors, DeleteEntryResponses, DeleteSavedDescriptionData, DeleteSavedDescriptionErrors, DeleteSavedDescriptionResponses, GetBudgetData, GetBudgetErrors, GetBudgetResponses, GetEntriesSummaryData, GetEntriesSummaryErrors, GetEntriesSummaryResponses, GetEntryData, GetEntryErrors, GetEntryResponses, GetMeData, GetMeErrors, GetMeResponses, GetRecurringData, GetRecurringErrors, GetRecurringResponses, GetTagData, GetTagErrors, GetTagResponses, ListEntriesData, ListEntriesErrors, ListEntriesResponses, ListSavedDescriptionsData, ListSavedDescriptionsErrors, ListSavedDescriptionsResponses, ListTagsData, ListTagsErrors, ListTagsResponses, PutBudgetData, PutBudgetErrors, PutBudgetResponses, RestoreTagData, RestoreTagErrors, RestoreTagResponses, SaveDescriptionsFromEntriesData, SaveDescriptionsFromEntriesErrors, SaveDescriptionsFromEntriesResponses, SetTagOrderData, SetTagOrderErrors, SetTagOrderResponses, SyncRecurringData, SyncRecurringErrors, SyncRecurringResponses, UpdateEntryData, UpdateEntryErrors, UpdateEntryResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses } from './types.gen';
+import type { ArchiveTagData, ArchiveTagErrors, ArchiveTagResponses, ChangeRecurringPlanData, ChangeRecurringPlanErrors, ChangeRecurringPlanResponses, CreateBankData, CreateBankErrors, CreateBankResponses, CreateEntryData, CreateEntryErrors, CreateEntryResponses, CreateRecurringPlanData, CreateRecurringPlanErrors, CreateRecurringPlanResponses, CreateSavedDescriptionData, CreateSavedDescriptionErrors, CreateSavedDescriptionResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DecideRecurringData, DecideRecurringErrors, DecideRecurringResponses, DeleteBankData, DeleteBankErrors, DeleteBankResponses, DeleteBudgetData, DeleteBudgetErrors, DeleteBudgetResponses, DeleteEntryData, DeleteEntryErrors, DeleteEntryResponses, DeleteSavedDescriptionData, DeleteSavedDescriptionErrors, DeleteSavedDescriptionResponses, GetBankHistoryData, GetBankHistoryErrors, GetBankHistoryResponses, GetBudgetData, GetBudgetErrors, GetBudgetResponses, GetEntriesSummaryData, GetEntriesSummaryErrors, GetEntriesSummaryResponses, GetEntryData, GetEntryErrors, GetEntryResponses, GetMeData, GetMeErrors, GetMeResponses, GetRecurringData, GetRecurringErrors, GetRecurringResponses, GetTagData, GetTagErrors, GetTagResponses, ListBanksData, ListBanksErrors, ListBanksResponses, ListEntriesData, ListEntriesErrors, ListEntriesResponses, ListSavedDescriptionsData, ListSavedDescriptionsErrors, ListSavedDescriptionsResponses, ListTagsData, ListTagsErrors, ListTagsResponses, PutBudgetData, PutBudgetErrors, PutBudgetResponses, RecordAdjustmentData, RecordAdjustmentErrors, RecordAdjustmentResponses, RecordTransferData, RecordTransferErrors, RecordTransferResponses, RenameBankData, RenameBankErrors, RenameBankResponses, RestoreTagData, RestoreTagErrors, RestoreTagResponses, SaveDescriptionsFromEntriesData, SaveDescriptionsFromEntriesErrors, SaveDescriptionsFromEntriesResponses, SetTagOrderData, SetTagOrderErrors, SetTagOrderResponses, SyncRecurringData, SyncRecurringErrors, SyncRecurringResponses, UpdateEntryData, UpdateEntryErrors, UpdateEntryResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -348,6 +348,113 @@ export const deleteSavedDescription = <ThrowOnError extends boolean = false>(opt
             type: 'apiKey'
         }],
     url: '/api/v1/saved-descriptions/{id}',
+    ...options
+});
+
+/**
+ * 取得帳本內各銀行與總餘額
+ */
+export const listBanks = <ThrowOnError extends boolean = false>(options?: Options<ListBanksData, ThrowOnError>): RequestResult<ListBanksResponses, ListBanksErrors, ThrowOnError> => (options?.client ?? client).get<ListBanksResponses, ListBanksErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks',
+    ...options
+});
+
+/**
+ * 新增銀行與期初餘額
+ */
+export const createBank = <ThrowOnError extends boolean = false>(options: Options<CreateBankData, ThrowOnError>): RequestResult<CreateBankResponses, CreateBankErrors, ThrowOnError> => (options.client ?? client).post<CreateBankResponses, CreateBankErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 刪除沒有交易或規則的銀行
+ */
+export const deleteBank = <ThrowOnError extends boolean = false>(options: Options<DeleteBankData, ThrowOnError>): RequestResult<DeleteBankResponses, DeleteBankErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBankResponses, DeleteBankErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks/{id}',
+    ...options
+});
+
+/**
+ * 修改銀行名稱
+ */
+export const renameBank = <ThrowOnError extends boolean = false>(options: Options<RenameBankData, ThrowOnError>): RequestResult<RenameBankResponses, RenameBankErrors, ThrowOnError> => (options.client ?? client).patch<RenameBankResponses, RenameBankErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 記錄帳本內部轉帳，不計入收支
+ */
+export const recordTransfer = <ThrowOnError extends boolean = false>(options: Options<RecordTransferData, ThrowOnError>): RequestResult<RecordTransferResponses, RecordTransferErrors, ThrowOnError> => (options.client ?? client).post<RecordTransferResponses, RecordTransferErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks/transfers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 比對原餘額後記錄調整差額，不計入收支
+ */
+export const recordAdjustment = <ThrowOnError extends boolean = false>(options: Options<RecordAdjustmentData, ThrowOnError>): RequestResult<RecordAdjustmentResponses, RecordAdjustmentErrors, ThrowOnError> => (options.client ?? client).post<RecordAdjustmentResponses, RecordAdjustmentErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks/adjustments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 依台北日期與記錄順序由新到舊查詢，餘額含未篩選的交易
+ */
+export const getBankHistory = <ThrowOnError extends boolean = false>(options: Options<GetBankHistoryData, ThrowOnError>): RequestResult<GetBankHistoryResponses, GetBankHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetBankHistoryResponses, GetBankHistoryErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/banks/{id}/history',
     ...options
 });
 

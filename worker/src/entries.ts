@@ -1,14 +1,16 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
-  ApiError, amountSchema, entryJson, entrySelect, epochSchema, idSchema,
+  ApiError, decodeCursor, encodeCursor, amountSchema, entryJson, entrySelect, epochSchema, idSchema,
   invalid, kindSchema, notFound, parseId, parseKind, queryInteger,
   readJson, safeAmount, scaleSchema, twdSchema,
   type AppEnv, type EntryRow, type Kind,
 } from './common';
+import { assertBank, bankFields, bankFilter } from './banks';
 
 export const entries = new Hono<AppEnv>();
 const entryCreate = z.object({
+  ...bankFields,
   kind: kindSchema, occurredAtMs: epochSchema,
   amountMinor: amountSchema.min(1), currencyCode: twdSchema,
   currencyScale: scaleSchema, tagId: idSchema, description: z.string(),
@@ -29,29 +31,6 @@ async function assertTag(db: D1Database, accountId: string, kind: Kind, tagId: s
   if (!row) invalid('tagId', '請選擇未封存的同類型標籤');
 }
 
-function encodeCursor(value: unknown): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(value));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function decodeCursor(raw: string, filter: string): { value: number; id: string } {
-  if (raw.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(raw)) {
-    throw new ApiError(400, 'INVALID_CURSOR', '分頁游標無效');
-  }
-  try {
-    const base64 = raw.replace(/-/g, '+').replace(/_/g, '/');
-    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-    const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (!data || typeof data !== 'object') throw new Error();
-    const parsed = data as { filter?: unknown; value?: unknown; id?: unknown };
-    if (parsed.filter !== filter || !Number.isSafeInteger(parsed.value) || (parsed.value as number) < 0 ||
-        typeof parsed.id !== 'string' || !parsed.id) throw new Error();
-    return { value: parsed.value as number, id: parsed.id };
-  } catch {
-    throw new ApiError(400, 'INVALID_CURSOR', '分頁游標無效');
-  }
-}
-
 function period(query: URLSearchParams) {
   const fromMs = queryInteger(query, 'fromMs')!;
   const toMs = queryInteger(query, 'toMs')!;
@@ -66,11 +45,13 @@ entries.get('/entries/summary', async (c) => {
   if (query.get('currencyCode') !== 'TWD') invalid('currencyCode');
   const accountId = c.get('accountId');
   const args = [accountId, kind, fromMs, toMs, 'TWD'];
+  const bankId = bankFilter(query);
   const tagId = query.get('tagId') || undefined;
   if (query.has('tagId') && !tagId) invalid('tagId');
   const q = query.get('q')?.trim() || undefined;
   if (q && q.length > 200) invalid('q');
   const extra: string[] = [];
+  if (bankId) { extra.push('e.bank_id = ?'); args.push(bankId); }
   if (tagId) { extra.push('e.tag_id = ?'); args.push(tagId); }
   if (q) { extra.push('instr(e.description, ?) > 0'); args.push(q); }
   const filter = extra.length ? ` AND ${extra.join(' AND ')}` : '';
@@ -103,6 +84,7 @@ entries.get('/entries', async (c) => {
   const query = new URL(c.req.url).searchParams;
   const kind = parseKind(query.get('kind') ?? undefined);
   const { fromMs, toMs } = period(query);
+  const bankId = bankFilter(query);
   const tagId = query.get('tagId') || undefined;
   if (query.has('tagId') && !tagId) invalid('tagId');
   const q = query.get('q')?.trim() || undefined;
@@ -112,7 +94,7 @@ entries.get('/entries', async (c) => {
   const sort = sortRaw as Sort;
   const limit = queryInteger(query, 'limit', false) ?? 50;
   if (limit < 1 || limit > 100) invalid('limit');
-  const filter = JSON.stringify({ kind, fromMs, toMs, tagId, q, sort, limit });
+  const filter = JSON.stringify({ kind, fromMs, toMs, tagId, bankId, q, sort, limit });
   const cursorRaw = query.get('cursor');
   const cursor = cursorRaw ? decodeCursor(cursorRaw, filter) : undefined;
   if (query.has('cursor') && !cursor) {
@@ -127,6 +109,7 @@ entries.get('/entries', async (c) => {
     'e.kind = ?', 'e.occurred_at_ms >= ?', 'e.occurred_at_ms < ?',
   ];
   const args: (string | number)[] = [subject, kind, fromMs, toMs];
+  if (bankId) { where.push('e.bank_id = ?'); args.push(bankId); }
   if (tagId) { where.push('e.tag_id = ?'); args.push(tagId); }
   if (q) { where.push('instr(e.description, ?) > 0'); args.push(q); }
   if (cursor) {
@@ -155,17 +138,19 @@ entries.get('/entries', async (c) => {
 entries.post('/entries', async (c) => {
   const body = await readJson(c, entryCreate);
   const accountId = c.get('accountId');
+  await assertBank(c.env.DB, accountId, body.bankId);
+  if (body.kind !== 'income' && body.source) invalid('source');
   await assertTag(c.env.DB, accountId, body.kind, body.tagId);
   const id = crypto.randomUUID();
   const result = await c.env.DB.prepare(`INSERT INTO ledger_entries
     (account_id, kind, id, occurred_at_ms, amount_minor, currency_code,
-     currency_scale, tag_id, description)
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS
+     currency_scale, tag_id, description, bank_id, income_source, recorded_at_ms)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS
       (SELECT 1 FROM tags WHERE account_id = ? AND kind = ? AND id = ?
        AND archived_at_ms IS NULL)`)
     .bind(accountId, body.kind, id, body.occurredAtMs, body.amountMinor,
       body.currencyCode, body.currencyScale, body.tagId, body.description,
-      accountId, body.kind, body.tagId).run();
+      body.bankId ?? null, body.source ?? '', Date.now(), accountId, body.kind, body.tagId).run();
   if (!result.meta.changes) invalid('tagId', '請選擇未封存的同類型標籤');
   return c.json(entryJson(await getEntry(c.env.DB, accountId, body.kind, id)), 201);
 });
@@ -183,16 +168,22 @@ entries.put('/entries/:kind/:id', async (c) => {
   const db = c.env.DB;
   const accountId = c.get('accountId');
   const existing = await getEntry(db, accountId, kind, id);
+  await assertBank(db, accountId, body.bankId);
+  if (kind !== 'income' && body.source) invalid('source');
   if (body.amountMinor === 0 && existing.amount_minor !== 0) invalid('amountMinor');
   if (body.tagId !== existing.tag_id) await assertTag(db, accountId, kind, body.tagId);
   const result = await db.prepare(`UPDATE ledger_entries SET occurred_at_ms = ?, amount_minor = ?,
-    currency_code = ?, currency_scale = ?, tag_id = ?, description = ?
+    currency_code = ?, currency_scale = ?, tag_id = ?, description = ?,
+    bank_id = CASE WHEN ? THEN ? ELSE bank_id END, income_source = coalesce(?, income_source),
+    recorded_at_ms = coalesce(recorded_at_ms, ?)
     WHERE account_id = ? AND kind = ? AND id = ?
       AND (tag_id = ? OR EXISTS
         (SELECT 1 FROM tags WHERE account_id = ? AND kind = ? AND id = ?
          AND archived_at_ms IS NULL))`)
     .bind(body.occurredAtMs, body.amountMinor, body.currencyCode,
-      body.currencyScale, body.tagId, body.description, accountId, kind, id,
+      body.currencyScale, body.tagId, body.description,
+      Number(body.bankId !== undefined), body.bankId ?? null, body.source ?? null, Date.now(),
+      accountId, kind, id,
       body.tagId, accountId, kind, body.tagId).run();
   if (!result.meta.changes) {
     await getEntry(db, accountId, kind, id);

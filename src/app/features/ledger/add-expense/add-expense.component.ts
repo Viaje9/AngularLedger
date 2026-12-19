@@ -1,3 +1,4 @@
+import { BankField } from '@src/app/shared/components/bank-field';
 import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
 import { Component, type OnInit, type OnDestroy, ElementRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,7 +15,7 @@ import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 @Component({
     selector: 'app-add-expense',
     imports: [
-        SharedModule, RepeatComponent,
+        SharedModule, BankField, RepeatComponent,
     ],
     templateUrl: './add-expense.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -33,6 +34,9 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   loadingTags = true;
   tagLoadError = false;
 
+  bankId: string | null = null;
+  backBank = '';
+  saving = false;
   selectedTagId = '';
   description = '';
   date!: Date;
@@ -46,6 +50,8 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
     private ledgerService: LedgerService,
     private draft: AddExpenseDraftService,
   ) {
+    this.backBank = this.route.snapshot.queryParamMap.get('backBank') ?? '';
+    this.bankId = this.repeat.pending ? this.repeat.pending.bankId : this.route.snapshot.queryParamMap.get('bank');
     const dateString = this.route.snapshot.queryParamMap.get('date') || ''
 
 
@@ -77,6 +83,8 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
 
     const saved = this.draft.get(dayjs(this.date).format('YYYY-MM-DD'));
     if (saved) {
+      if (saved.bankId !== undefined) this.bankId = saved.bankId;
+      this.backBank = saved.backBank ?? this.backBank;
       this.price = saved.price!;
       this.selectedTagId = saved.selectedTagId;
       this.description = saved.description;
@@ -140,6 +148,10 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   }
 
   onClickBack() {
+    if (this.backBank) {
+      void this.router.navigate(['/setting/banks', this.backBank]);
+      return;
+    }
     if (this.repeat.pending || this.route.snapshot.queryParams['repeat'] === '1') {
       void this.repeat.back();
       return;
@@ -153,22 +165,25 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   }
 
   async onClickSave() {
-    if (!this.saveCheck()) {
+    if (this.saving || !this.saveCheck()) {
       return
     }
 
     if (this.repeat.pending || this.repeat.mode !== '不重複') {
       const tag = this.tagsGroup.flat().find(t => t.id === this.selectedTagId);
       if (!tag) return;
-      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName, dayjs(this.date).format('YYYY-MM-DD'));
+      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName,
+        dayjs(this.date).format('YYYY-MM-DD'), this.bankId);
       return;
     }
 
+    this.saving = true;
     this.loaderService.start()
     try {
       await this.ledgerService.addExpense({
       date: this.date,
       price: this.price.toString(),
+      bankId: this.bankId,
       tagId: this.selectedTagId,
       description: this.description
       })
@@ -176,6 +191,7 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
     } catch {
       this.showError()
     } finally {
+      this.saving = false;
       this.loaderService.stop()
     }
   }
@@ -198,6 +214,7 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   onClickDescription() {
     const date = dayjs(this.date).format('YYYY-MM-DD');
     this.draft.save({
+      bankId: this.bankId, backBank: this.backBank,
       date,
       price: this.price,
       selectedTagId: this.selectedTagId,

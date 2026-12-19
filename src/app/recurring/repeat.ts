@@ -65,7 +65,8 @@ export class RepeatDraft {
     }
   }
 
-  async save(price: number, tagId: string, name: string, date: string) {
+  async save(price: number, tagId: string, name: string, date: string,
+    bankId: string | null = this.pending?.bankId ?? null, source = this.pending?.source ?? '') {
     if (this.busy) return;
     this.error = '';
     const amountMinor = minorUnits(price ?? 0);
@@ -77,7 +78,10 @@ export class RepeatDraft {
     try {
       if (this.pending) {
         await decideRecurring({
-          body: { ids: [this.pending.id], action: 'confirm', amountMinor, tagId },
+          body: {
+            ids: [this.pending.id], action: 'confirm', amountMinor, tagId, bankId, source,
+            expectedBankIds: [this.pending.bankId],
+          },
           throwOnError: true,
         });
         await this.back();
@@ -108,14 +112,16 @@ export class RepeatDraft {
           amountMinor,
           mode,
           terms,
-          auto: mode !== 'variable' && this.auto,
+          bankId,
+          source,
+          auto: !bankId && mode !== 'variable' && this.auto,
         },
         throwOnError: true,
       });
       await this.router.navigate(['/recurring'], { queryParams: { date: start }, replaceUrl: true });
     } catch {
       this.error = this.pending
-        ? '確認失敗，請回清單檢查是否已處理，或改選有效分類。'
+        ? '確認失敗，請回清單重新核對帳戶、分類與處理狀態。'
         : '未能確認建立結果，請檢查分類、日期與定期清單後重試。';
     } finally {
       this.busy = false;
@@ -131,6 +137,7 @@ export class RepeatDraft {
 })
 export class RepeatComponent {
   @Input({ required: true }) draft!: RepeatDraft;
+  @Input() bankId: string | null = null;
   @Input() price = 0;
   @Input() date!: Date;
   get each() {

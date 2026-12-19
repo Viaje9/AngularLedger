@@ -110,6 +110,9 @@
       </span>
       <span class="flex-1 min-w-0 wrap-anywhere" (click)="copyDesc(item.description)">
         {{ item.description }}
+        @if(item.bankName; as bankName){
+          <span class="block text-gray-300 text-xs">{{bankName}}</span>
+        }
       </span>
       <span class="ml-1 pr-1 shrink-0 whitespace-nowrap tabular-nums">$ {{ item.price }}</span>
     </div>

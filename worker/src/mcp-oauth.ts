@@ -46,17 +46,17 @@ function randomToken() {
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 interface Grant {
-  token_hash: string; kind: string; account_id: string; access_subject: string;
+  bank_access: number; token_hash: string; kind: string; account_id: string; access_subject: string;
   client_id: string; redirect_uri: string; resource: string; scope: string;
   code_challenge: string; state: string; expires_at_ms: number;
 }
 async function saveGrant(db: D1Database, grant: Omit<Grant, 'token_hash'>) {
   const token = randomToken();
   await db.prepare(`INSERT INTO mcp_oauth_grants (token_hash, kind, account_id,
-    access_subject, client_id, redirect_uri, resource, scope, code_challenge, state, expires_at_ms)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(await sha256(token), grant.kind,
+    access_subject, client_id, redirect_uri, resource, scope, code_challenge, state, expires_at_ms, bank_access)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(await sha256(token), grant.kind,
       grant.account_id, grant.access_subject, grant.client_id, grant.redirect_uri,
-      grant.resource, grant.scope, grant.code_challenge, grant.state, grant.expires_at_ms).run();
+      grant.resource, grant.scope, grant.code_challenge, grant.state, grant.expires_at_ms, grant.bank_access).run();
   return token;
 }
 
@@ -97,7 +97,7 @@ export function authorizationRoutes(resolveSubject = accessSubject) {
       c.env.DB.prepare('DELETE FROM mcp_oauth_sessions WHERE expires_at_ms <= ?').bind(Date.now()),
     ]);
     const consent = await saveGrant(c.env.DB, {
-      kind: 'consent', account_id: c.get('accountId'), access_subject: c.get('accessSubject'),
+      bank_access: 1, kind: 'consent', account_id: c.get('accountId'), access_subject: c.get('accessSubject'),
       client_id: config.clientId, redirect_uri: redirect, resource: config.resource,
       scope: READ_SCOPE, code_challenge: params.get('code_challenge')!, state: params.get('state')!,
       expires_at_ms: Date.now() + CONSENT_TTL,
@@ -255,13 +255,13 @@ export async function bearerIdentity(request: Request, env: Bindings) {
   const raw = request.headers.get('Authorization') ?? '';
   if (!/^Bearer [A-Za-z0-9_-]{43}$/i.test(raw)) return null;
   const token = raw.slice(7);
-  return env.DB.prepare(`SELECT g.account_id, g.access_subject FROM mcp_oauth_grants g
+  return env.DB.prepare(`SELECT g.account_id, g.access_subject, coalesce(s.bank_access,0) AS bank_access FROM mcp_oauth_grants g
     JOIN accounts a ON a.id = g.account_id AND a.access_subject = g.access_subject
     LEFT JOIN mcp_oauth_sessions s ON s.id = g.session_id
     WHERE g.token_hash = ? AND g.kind = 'access' AND g.resource = ? AND g.client_id = ?
       AND g.scope = ? AND g.expires_at_ms > ? AND (g.session_id IS NULL OR s.expires_at_ms > ?)`)
       .bind(await sha256(token), config.resource, config.clientId, READ_SCOPE, Date.now(), Date.now())
-      .first<{ account_id: string; access_subject: string }>();
+      .first<{ account_id: string; access_subject: string; bank_access: number }>();
 }
 
 interface Session {
@@ -283,8 +283,8 @@ async function createSession(db: D1Database, grant: Grant) {
   const hash = await sha256(refresh);
   await db.batch([
     db.prepare(`INSERT INTO mcp_oauth_sessions (id, account_id, access_subject, client_id,
-      resource, scope, refresh_hash, expires_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(id, grant.account_id, grant.access_subject, grant.client_id, grant.resource, READ_SCOPE, hash, now + REFRESH_TTL),
+      resource, scope, refresh_hash, expires_at_ms, bank_access) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, grant.account_id, grant.access_subject, grant.client_id, grant.resource, READ_SCOPE, hash, now + REFRESH_TTL, grant.bank_access),
     accessInsert(db, id, hash, await sha256(access), now),
   ]);
   return tokenResponse(access, refresh);

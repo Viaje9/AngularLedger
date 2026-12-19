@@ -5,6 +5,8 @@ export interface Rule {
   id: string;
   kind: Kind;
   tag_id: string;
+  bank_id: string | null;
+  income_source: string;
   name: string;
   mode: 'fixed' | 'variable' | 'installment';
   amount_minor: number;
@@ -52,15 +54,23 @@ export function resumeDate(rule: Rule, today: string) {
 
 // The random batch token is minted by the Worker for this D1 transaction only.
 // A replay cannot insert a ledger entry after a previous confirmation or deletion.
-export function postEntries(db: D1Database, token: string, account?: string, actual: number | null = null) {
-  return db
-    .prepare(
-      `INSERT INTO ledger_entries
-    (account_id,kind,id,occurred_at_ms,amount_minor,currency_code,currency_scale,tag_id,description)
-    SELECT account_id,kind,'rec-'||id,occurred_at_ms,coalesce(?,estimate_minor),'TWD',2,tag_id,name
-    FROM recurring_occurrences WHERE post_batch=? AND status='posted' ${account !== undefined ? 'AND account_id=?' : ''}`,
-    )
-    .bind(actual, token, ...(account !== undefined ? [account] : []));
+export function postEntries(
+  db: D1Database, token: string, account?: string,
+  override: { amountMinor?: number; bankId?: string | null; source?: string } = {},
+) {
+  // The pending item follows the current plan. Snapshot the chosen bank on the
+  // entry inside the confirmation transaction. Explicit null means unlinked.
+  return db.prepare(
+    `INSERT INTO ledger_entries
+      (account_id,kind,id,occurred_at_ms,amount_minor,currency_code,currency_scale,
+       tag_id,description,bank_id,income_source,recorded_at_ms)
+     SELECT o.account_id,o.kind,'rec-'||o.id,o.occurred_at_ms,coalesce(?,o.estimate_minor),
+       'TWD',2,o.tag_id,o.name,CASE WHEN ? THEN ? ELSE p.bank_id END,
+       coalesce(?,p.income_source),?
+     FROM recurring_occurrences o JOIN recurring_plans p ON p.account_id=o.account_id AND p.id=o.plan_id
+     WHERE o.post_batch=? AND o.status='posted' ${account !== undefined ? 'AND o.account_id=?' : ''}`,
+  ).bind(override.amountMinor ?? null, Number(override.bankId !== undefined), override.bankId ?? null,
+    override.source ?? null, Date.now(), token, ...(account !== undefined ? [account] : []));
 }
 
 export async function runDue(db: D1Database, today: string, account?: string) {
@@ -105,7 +115,7 @@ export async function runDue(db: D1Database, today: string, account?: string) {
     const matches = `p.account_id=json_extract(j.value,'$.account')
       AND p.id=json_extract(j.value,'$.plan') AND p.revision=json_extract(j.value,'$.revision')
       AND p.active=1 AND p.next_date=json_extract(j.value,'$.cursor')`;
-    const auto = `p.auto_post=1 AND t.archived_at_ms IS NULL AND json_extract(j.value,'$.due')>=p.auto_from`;
+    const auto = `p.bank_id IS NULL AND p.auto_post=1 AND t.archived_at_ms IS NULL AND json_extract(j.value,'$.due')>=p.auto_from`;
     const results = await db.batch([
       db
         .prepare(

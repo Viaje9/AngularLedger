@@ -1,3 +1,4 @@
+import { BankField } from '@src/app/shared/components/bank-field';
 import { Component, type OnDestroy, ViewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TagInfo } from '@src/app/core/models/tag.model';
@@ -13,7 +14,7 @@ import { AddExpenseDraftService } from '../add-expense/add-expense-draft.service
 @Component({
     selector: 'app-edit-expense',
     imports: [
-        SharedModule,
+        SharedModule, BankField,
         AngularMaterialDatepickerModule
     ],
     templateUrl: './edit-expense.component.html',
@@ -32,6 +33,9 @@ export class EditExpenseComponent implements OnDestroy {
 
   tagsGroup: TagInfo[][] = [];
 
+  bankId: string | null = null;
+  backBank = '';
+  saving = false;
   selectedTagId = '';
   description = '';
   expenseDate: Date = new Date();
@@ -46,8 +50,10 @@ export class EditExpenseComponent implements OnDestroy {
     private ledgerService: LedgerService,
     private draft: AddExpenseDraftService
   ) {
+    this.backBank = this.route.snapshot.queryParamMap.get('backBank') ?? '';
     this.tagsGroup = this.route.snapshot.data['tagListGroup'];
     const expenseData = this.route.snapshot.data['data'] as EditExpenseInitData
+    this.bankId = expenseData.bankId;
     this.docId = expenseData.docId;
     const saved = this.draft.getForEdit(this.docId);
     this.price = saved ? saved.price : parseFloat(expenseData.price);
@@ -55,6 +61,8 @@ export class EditExpenseComponent implements OnDestroy {
     this.description = saved ? saved.description : expenseData.description;
     this.expenseDate = saved ? new Date(saved.date) : expenseData.date;
     if (saved) {
+      if (saved.bankId !== undefined) this.bankId = saved.bankId;
+      this.backBank = saved.backBank ?? this.backBank;
       this.currentTagGroupPage = saved.tagGroupPage;
       this.translateFactor = `translate(-${saved.tagGroupPage * 100}%, 0)`;
     }
@@ -98,6 +106,10 @@ export class EditExpenseComponent implements OnDestroy {
   }
 
   onClickBack() {
+    if (this.backBank) {
+      void this.router.navigate(['/setting/banks', this.backBank]);
+      return;
+    }
     this.router.navigate(['/'], {
       queryParams: {
         date: dayjs(this.expenseDate).format('YYYY-MM-DD')
@@ -106,16 +118,18 @@ export class EditExpenseComponent implements OnDestroy {
   }
 
   async onClickEdit() {
-    if (!this.saveCheck() || this.price === undefined) {
+    if (this.saving || !this.saveCheck() || this.price === undefined) {
       return
     }
 
+    this.saving = true;
     this.loaderService.start()
     try {
       await this.ledgerService.updateExpense({
       docId: this.route.snapshot.data['data'].docId,
       date: this.expenseDate,
       price: this.price.toString(),
+      bankId: this.bankId,
       tagId: this.selectedTagId,
       description: this.description
       })
@@ -123,6 +137,7 @@ export class EditExpenseComponent implements OnDestroy {
     } catch {
       this.showError()
     } finally {
+      this.saving = false;
       this.loaderService.stop()
     }
   }
@@ -147,6 +162,7 @@ export class EditExpenseComponent implements OnDestroy {
 
   onClickDescription() {
     this.draft.save({
+      bankId: this.bankId, backBank: this.backBank,
       docId: this.docId,
       date: this.expenseDate.toISOString(),
       price: Number.isFinite(this.price) ? this.price : undefined,

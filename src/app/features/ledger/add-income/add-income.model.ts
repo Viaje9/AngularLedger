@@ -7,6 +7,8 @@ export interface AddIncomeInitData {
 export interface EditIncomeInitData {
   incomeStatus: StatusType;
   docId: string;
+  bankId: string | null;
+  source: string;
   date: Date;
   price: string;
   tagId: string;

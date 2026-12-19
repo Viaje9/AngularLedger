@@ -21,6 +21,8 @@ export const AddIncomeInitDataResolver: ResolveFn<AddIncomeInitDataType> =
             price: result.price,
             tagId: result.tagId,
             description: result.description,
+            bankId: result.bankId ?? null,
+            source: result.source ?? '',
           }
       }).catch(() => {
         router.navigate(['/'])

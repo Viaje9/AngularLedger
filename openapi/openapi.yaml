@@ -19,6 +19,7 @@ tags:
   - name: Entries
   - name: Budget
   - name: SavedDescriptions
+  - name: Banks
   - name: Recurring
 paths:
   /api/v1/me:
@@ -220,6 +221,9 @@ paths:
         - $ref: '#/components/parameters/KindQuery'
         - $ref: '#/components/parameters/FromMs'
         - $ref: '#/components/parameters/ToMs'
+        - name: bankId
+          in: query
+          schema: { type: string, format: uuid }
         - name: tagId
           in: query
           schema: { $ref: '#/components/schemas/Id' }
@@ -292,6 +296,9 @@ paths:
           in: query
           required: true
           schema: { $ref: '#/components/schemas/TwdCode' }
+        - name: bankId
+          in: query
+          schema: { type: string, format: uuid }
         - name: tagId
           in: query
           schema: { $ref: '#/components/schemas/Id' }
@@ -510,6 +517,175 @@ paths:
           description: 已移除，沒有回應本文
           headers:
             Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/banks:
+    get:
+      tags: [Banks]
+      operationId: listBanks
+      summary: 取得帳本內各銀行與總餘額
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BankList' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Banks]
+      operationId: createBank
+      summary: 新增銀行與期初餘額
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankCreate' }
+      responses:
+        '201':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BankCreated' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/banks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags: [Banks]
+      operationId: renameBank
+      summary: 修改銀行名稱
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankRename' }
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Banks]
+      operationId: deleteBank
+      summary: 刪除沒有交易或規則的銀行
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/banks/transfers:
+    post:
+      tags: [Banks]
+      operationId: recordTransfer
+      summary: 記錄帳本內部轉帳，不計入收支
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankTransfer' }
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/banks/adjustments:
+    post:
+      tags: [Banks]
+      operationId: recordAdjustment
+      summary: 比對原餘額後記錄調整差額，不計入收支
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankAdjustment' }
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/banks/{id}/history:
+    get:
+      tags: [Banks]
+      operationId: getBankHistory
+      summary: 依台北日期與記錄順序由新到舊查詢，餘額含未篩選的交易
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/MovementKind' }
+        - name: fromMs
+          in: query
+          schema: { $ref: '#/components/schemas/EpochMs' }
+        - name: toMs
+          in: query
+          schema: { $ref: '#/components/schemas/EpochMs' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BankHistory' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/AccountNotLinked' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -774,8 +950,11 @@ components:
     Entry:
       type: object
       additionalProperties: false
-      required: [id, kind, occurredAtMs, amountMinor, currencyCode, currencyScale, tagId, description, tag]
+      required: [id, kind, occurredAtMs, amountMinor, currencyCode, currencyScale, tagId, description, tag, bankId, bankName, source]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
+        bankName: { type: [string, 'null'] }
         id: { $ref: '#/components/schemas/Id' }
         kind: { $ref: '#/components/schemas/EntryKind' }
         occurredAtMs: { $ref: '#/components/schemas/EpochMs' }
@@ -790,6 +969,8 @@ components:
       additionalProperties: false
       required: [kind, occurredAtMs, amountMinor, currencyCode, currencyScale, tagId, description]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
         kind: { $ref: '#/components/schemas/EntryKind' }
         occurredAtMs: { $ref: '#/components/schemas/EpochMs' }
         amountMinor: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 }
@@ -803,6 +984,8 @@ components:
       required: [occurredAtMs, amountMinor, currencyCode, currencyScale, tagId, description]
       description: 零元只允許原本已是零元且 amountMinor 未變的舊資料。
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
         occurredAtMs: { $ref: '#/components/schemas/EpochMs' }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currencyCode: { $ref: '#/components/schemas/TwdCode' }
@@ -898,11 +1081,112 @@ components:
       properties:
         added: { type: integer, minimum: 0 }
         alreadyPresent: { type: integer, minimum: 0 }
+    BankName:
+      type: string
+      minLength: 1
+      maxLength: 24
+    BankAmount:
+      type: integer
+      minimum: 0
+      maximum: 999999999999
+    Bank:
+      type: object
+      additionalProperties: false
+      required: [id, name, initialMinor, balanceMinor, updatedAtMs, hasMovements, hasPlans]
+      properties:
+        id: { type: string, format: uuid }
+        name: { $ref: '#/components/schemas/BankName' }
+        initialMinor: { $ref: '#/components/schemas/BankAmount' }
+        balanceMinor: { type: integer }
+        updatedAtMs: { $ref: '#/components/schemas/EpochMs' }
+        hasMovements: { type: boolean }
+        hasPlans: { type: boolean }
+    BankList:
+      type: object
+      additionalProperties: false
+      required: [items, totalMinor, currencyCode, currencyScale]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Bank' } }
+        totalMinor: { type: integer }
+        currencyCode: { $ref: '#/components/schemas/TwdCode' }
+        currencyScale: { $ref: '#/components/schemas/TwdScale' }
+    BankCreate:
+      type: object
+      additionalProperties: false
+      required: [name, initialMinor]
+      properties:
+        name: { $ref: '#/components/schemas/BankName' }
+        initialMinor: { $ref: '#/components/schemas/BankAmount' }
+    BankCreated:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    BankRename:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { $ref: '#/components/schemas/BankName' }
+    BankTransfer:
+      type: object
+      additionalProperties: false
+      required: [requestId, bankId, otherId, amountMinor]
+      properties:
+        requestId: { type: string, format: uuid }
+        bankId: { type: string, format: uuid }
+        otherId: { type: string, format: uuid }
+        amountMinor: { type: integer, minimum: 1, maximum: 999999999999 }
+        note: { type: string, maxLength: 60 }
+    BankAdjustment:
+      type: object
+      additionalProperties: false
+      required: [requestId, bankId, expectedMinor, afterMinor]
+      properties:
+        requestId: { type: string, format: uuid }
+        bankId: { type: string, format: uuid }
+        expectedMinor: { type: integer }
+        afterMinor: { $ref: '#/components/schemas/BankAmount' }
+        note: { type: string, maxLength: 60 }
+    MovementKind:
+      type: string
+      enum: [expense, income, transfer, adjust]
+    BankMovement:
+      type: object
+      additionalProperties: false
+      required: [id, kind, occurredAtMs, deltaMinor, balanceMinor, beforeMinor, afterMinor, otherId, otherName, note, source, tagName]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        kind: { $ref: '#/components/schemas/MovementKind' }
+        occurredAtMs: { $ref: '#/components/schemas/EpochMs' }
+        deltaMinor: { type: integer }
+        balanceMinor: { type: integer }
+        beforeMinor: { type: [integer, 'null'] }
+        afterMinor: { type: [integer, 'null'] }
+        otherId: { type: [string, 'null'], format: uuid }
+        otherName: { type: [string, 'null'] }
+        note: { type: string }
+        source: { type: string }
+        tagName: { type: [string, 'null'] }
+    BankHistory:
+      type: object
+      additionalProperties: false
+      required: [bankId, bankName, items, nextCursor, currencyCode, currencyScale]
+      properties:
+        bankId: { type: string, format: uuid }
+        bankName: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/BankMovement' } }
+        nextCursor: { type: [string, 'null'] }
+        currencyCode: { $ref: '#/components/schemas/TwdCode' }
+        currencyScale: { $ref: '#/components/schemas/TwdScale' }
     RecurringCreate:
       type: object
       additionalProperties: false
       required: [requestId, name, tagId, amountMinor, auto, kind, mode, start, terms]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
         requestId: { type: string, format: uuid }
         name: { type: string, minLength: 1, maxLength: 120 }
         tagId: { $ref: '#/components/schemas/Id' }
@@ -923,6 +1207,8 @@ components:
       additionalProperties: false
       required: [name, tagId, amountMinor, auto, active, revision]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
         name: { type: string, minLength: 1, maxLength: 120 }
         tagId: { $ref: '#/components/schemas/Id' }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
@@ -932,8 +1218,11 @@ components:
     RecurringPlan:
       type: object
       additionalProperties: false
-      required: [id, name, tagId, amountMinor, auto, kind, mode, start, terms, active, revision, archived, next]
+      required: [id, name, tagId, amountMinor, auto, kind, mode, start, terms, active, revision, archived, next, bankId, bankName, source]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
+        bankName: { type: [string, 'null'] }
         id: { type: string, format: uuid }
         name: { type: string, minLength: 1, maxLength: 120 }
         tagId: { $ref: '#/components/schemas/Id' }
@@ -950,8 +1239,11 @@ components:
     RecurringItem:
       type: object
       additionalProperties: false
-      required: [id, planId, kind, name, tagId, amountMinor, auto, iconName, archived, due, period, status]
+      required: [id, planId, kind, name, tagId, amountMinor, auto, iconName, archived, due, period, status, bankId, bankName, source]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
+        bankName: { type: [string, 'null'] }
         id: { $ref: '#/components/schemas/Id' }
         planId: { type: string, format: uuid }
         kind: { $ref: '#/components/schemas/EntryKind' }
@@ -978,6 +1270,13 @@ components:
       additionalProperties: false
       required: [ids, action]
       properties:
+        bankId: { type: [string, 'null'], format: uuid, description: 銀行識別碼。明確傳 null 表示取消指定。 }
+        source: { type: string, maxLength: 45, description: 收入款項來源 }
+        expectedBankIds:
+          type: array
+          description: 依 ids 順序傳入畫面上的原規則銀行，若已異動則整批取消。單筆確認可另傳 bankId 覆寫本次帳戶。
+          maxItems: 100
+          items: { type: [string, 'null'], format: uuid }
         ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
         action: { type: string, enum: [confirm, skip, restore] }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }

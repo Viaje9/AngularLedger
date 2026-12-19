@@ -124,4 +124,35 @@ describe('定期收支', () => {
     expect(draft.error).toContain('每期至少');
     http.expectNone(url + '/plans');
   });
+  it('指定銀行即使曾選自動記帳，送到伺服器的仍是手動確認', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const draft = new RepeatDraft('income', undefined, { repeat:'1' }, router);
+    draft.auto = true;
+    const result = draft.save(12.34, 'tag', '薪水', '2027-01-31', 'a', '測試公司');
+    const request = await expectRequest(http, url + '/plans');
+    expect(request.request.body).toMatchObject({ bankId:'a', auto:false, source:'測試公司', amountMinor:1234 });
+    request.flush({ id:request.request.body.requestId });
+    await result;
+    http.expectNone(url + '/decisions');
+  });
+
+  it('單筆確認使用實際金額及本次選擇，並送出原銀行以防規則已被改動', async () => {
+    const schedule = new Schedule();
+    const loading = schedule.load();
+    (await expectRequest(http, url)).flush({ ...snapshot, items:[{ ...snapshot.items[0], bankId:'a' }] });
+    await loading;
+    const router = TestBed.inject(Router);
+    vi.spyOn(router,'navigate').mockResolvedValue(true);
+    const draft = new RepeatDraft('expense', schedule.outstanding[0], { inbox:'all' }, router);
+    const result = draft.save(1280.5, 'tag', '電費', '2027-01-31', 'b');
+    const request = await expectRequest(http, url + '/decisions');
+    expect(request.request.body).toMatchObject({
+      ids:['jan'], action:'confirm', amountMinor:128050, bankId:'b', expectedBankIds:['a'],
+    });
+    request.flush(null, { status:204, statusText:'No Content' });
+    await result;
+    expect(schedule.outstanding[0].bankId).toBe('a');
+    http.expectNone(url + '/plans');
+  });
 });

@@ -1,3 +1,4 @@
+import { BankField } from '@src/app/shared/components/bank-field';
 import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
 import { Component, ElementRef, TemplateRef, ViewChild, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { TagInfo } from '@src/app/core/models/tag.model';
@@ -14,7 +15,7 @@ import dayjs from 'dayjs/esm';
 @Component({
     selector: 'app-add-income',
     imports: [
-        SharedModule, RepeatComponent,
+        SharedModule, BankField, RepeatComponent,
     ],
     templateUrl: './add-income.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -38,6 +39,10 @@ export class AddIncomeComponent implements OnInit {
 
   tagsGroup: TagInfo[][] = [];
 
+  bankId: string | null = null;
+  backBank = '';
+  saving = false;
+  source = '';
   selectedTagId = '';
   description = '';
   date!: Date
@@ -50,10 +55,14 @@ export class AddIncomeComponent implements OnInit {
     private loaderService: LoaderService,
     private ledgerService: LedgerService
   ) {
+    this.backBank = this.route.snapshot.queryParamMap.get('backBank') ?? '';
+    this.bankId = this.repeat.pending ? this.repeat.pending.bankId : this.route.snapshot.queryParamMap.get('bank');
     this.tagsGroup = this.route.snapshot.data['tagListGroup'];
     this.incomeStatus = this.route.snapshot.data['data'].incomeStatus;
     if (this.incomeStatus === StatusEnum.Edit) {
       const incomeData = this.route.snapshot.data['data'] as EditIncomeInitData
+      this.bankId = incomeData.bankId;
+      this.source = incomeData.source;
       this.price = parseFloat(incomeData.price)
       this.selectedTagId = incomeData.tagId
       this.description = incomeData.description
@@ -66,6 +75,7 @@ export class AddIncomeComponent implements OnInit {
   ngOnInit(): void {
     if (this.repeat.pending) {
       const p = this.repeat.pending;
+      this.source = p.source;
       if (p.value) this.price = p.value;
       this.description = p.name;
       this.selectedTagId = p.archived ? '' : p.tagId;
@@ -110,6 +120,10 @@ export class AddIncomeComponent implements OnInit {
   }
 
   onClickBack() {
+    if (this.backBank) {
+      void this.router.navigate(['/setting/banks', this.backBank]);
+      return;
+    }
     if (this.repeat.pending || this.route.snapshot.queryParams['repeat'] === '1') {
       void this.repeat.back();
       return;
@@ -121,22 +135,25 @@ export class AddIncomeComponent implements OnInit {
 
   async onClickSave() {
 
-    if (!this.saveCheck()) {
+    if (this.saving || !this.saveCheck()) {
       return
     }
 
     if (this.repeat.pending || this.repeat.mode !== '不重複') {
       const tag = this.tagsGroup.flat().find(t => t.id === this.selectedTagId);
       if (!tag) return;
-      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName, dayjs(this.date).format('YYYY-MM-DD'));
+      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName,
+        dayjs(this.date).format('YYYY-MM-DD'), this.bankId, this.source);
       return;
     }
 
+    this.saving = true;
     this.loaderService.start()
     try {
       await this.ledgerService.addIncome({
       date: this.date,
       price: this.price.toString(),
+      bankId: this.bankId, source: this.source,
       tagId: this.selectedTagId,
       description: this.description
       })
@@ -144,21 +161,24 @@ export class AddIncomeComponent implements OnInit {
     } catch {
       this.showError()
     } finally {
+      this.saving = false;
       this.loaderService.stop()
     }
   }
 
   async onClickEdit() {
-    if (!this.saveCheck()) {
+    if (this.saving || !this.saveCheck()) {
       return
     }
 
+    this.saving = true;
     this.loaderService.start()
     try {
       await this.ledgerService.updateIncome({
       docId: this.route.snapshot.data['data'].docId,
       date: this.date,
       price: this.price.toString(),
+      bankId: this.bankId, source: this.source,
       tagId: this.selectedTagId,
       description: this.description
       })
@@ -166,6 +186,7 @@ export class AddIncomeComponent implements OnInit {
     } catch {
       this.showError()
     } finally {
+      this.saving = false;
       this.loaderService.stop()
     }
   }

@@ -1,0 +1,332 @@
+<main class="min-h-dvh bg-gray-800 text-white">
+  @if (loading) {
+    <p role="status" class="p-8 text-center">載入中…</p>
+  } @else if (failed || (id && !active)) {
+    <header>
+      <button routerLink="/setting/banks" aria-label="返回銀行總覽"><i class="fas fa-arrow-left"></i></button>
+      <h1>銀行帳戶</h1>
+    </header>
+    <p role="alert" class="p-8 text-center">{{ failed ? '無法載入銀行帳戶' : '找不到此銀行' }}</p>
+    <button class="action" (click)="load()">重新載入</button>
+  } @else if (isTransfer) {
+    <header>
+      <button (click)="goBack()" aria-label="返回"><i class="fas fa-arrow-left"></i></button>
+      <h1>銀行轉帳</h1>
+      <span></span>
+    </header>
+    @if (rows.length < 2) {
+      <a class="block text-center py-8 text-blue-200" routerLink="/setting/banks"
+        >請先新增至少兩家銀行 &gt;</a
+      >
+    } @else {
+      <form class="px-4" (submit)="$event.preventDefault(); transfer()">
+        <div class="transfer">
+          <label
+            >轉出銀行<select name="from" [(ngModel)]="from">
+              @for (b of rows; track b.id) {
+                <option [value]="b.id">{{ b.name }}</option>
+              }
+            </select></label
+          >
+          <p>目前餘額 $ {{ money(bank(from)?.balanceMinor || 0) }}</p>
+          <button class="swap" type="button" aria-label="交換轉出與轉入銀行" (click)="swap()">
+            <i class="fas fa-exchange-alt fa-rotate-90"></i>
+          </button>
+          <label
+            >轉入銀行<select name="to" [(ngModel)]="to">
+              @for (b of rows; track b.id) {
+                <option [value]="b.id">{{ b.name }}</option>
+              }
+            </select></label
+          >
+          <p>目前餘額 $ {{ money(bank(to)?.balanceMinor || 0) }}</p>
+        </div>
+        <label
+          >轉帳金額（TWD）<input
+            class="text-right text-2xl"
+            name="amount"
+            placeholder="0"
+            [(ngModel)]="amount"
+            inputmode="decimal"
+            autocomplete="off"
+        /></label>
+        <label
+          >備註<input name="memo" placeholder="選填，例如每月存款" [(ngModel)]="note" maxlength="60"
+        /></label>
+        @if (!transferError) {
+          <div class="preview">
+            <h2>轉帳後餘額</h2>
+            <p>
+              {{ bank(from)?.name }} <b>$ {{ money((bank(from)?.balanceMinor || 0) - cents) }}</b>
+            </p>
+            <p>
+              {{ bank(to)?.name }} <b>$ {{ money((bank(to)?.balanceMinor || 0) + cents) }}</b>
+            </p>
+          </div>
+        } @else if (amount) {
+          <p role="alert" class="text-red-300">{{ transferError }}</p>
+        }
+        <p class="text-sm text-gray-300 my-4">只在帳本內記錄轉帳，總餘額不變，不計入收支。</p>
+        @if (saveError) {
+          <p role="alert" class="text-red-300 mb-3">{{ saveError }}</p>
+        }
+        <button
+          type="submit"
+          [disabled]="saving || !!transferError"
+          class="action bg-blue-600 disabled:opacity-50"
+        >
+          記錄轉帳
+        </button>
+      </form>
+    }
+  } @else if (active; as bank) {
+    <header>
+      <button routerLink="/setting/banks" aria-label="返回銀行總覽"><i class="fas fa-arrow-left"></i></button>
+      <h1>{{ bank.name }}</h1>
+      <button aria-label="編輯銀行" (click)="open('編輯銀行')"><i class="fas fa-pen"></i></button>
+    </header>
+    <section class="hero">
+      <p>
+        目前餘額 <span>更新於 {{ stamp(bank.updatedAtMs) }}</span>
+      </p>
+      <div>
+        <span>TWD</span><strong>{{ money(bank.balanceMinor) }}</strong>
+      </div>
+    </section>
+    <nav>
+      <button routerLink="/addExpense" [queryParams]="{ date: date, bank: id, backBank: id }">
+        <i aria-hidden="true" class="fas fa-arrow-up text-red-300"></i>記支出
+      </button>
+      <button routerLink="/addIncome" [queryParams]="{ date: date, bank: id, backBank: id }">
+        <i aria-hidden="true" class="fas fa-arrow-down text-green-300"></i>記收入
+      </button>
+      <button
+        aria-label="銀行轉帳"
+        routerLink="/setting/transfer"
+        [queryParams]="{ from: id }"
+        [disabled]="rows.length < 2"
+      >
+        <i aria-hidden="true" class="fas fa-exchange-alt"></i>轉帳
+      </button>
+      <button (click)="open('手動調整')"><i aria-hidden="true" class="fas fa-sliders-h"></i>調整餘額</button>
+    </nav>
+    <div class="filters" role="group" aria-label="篩選交易">
+      @for (f of filters; track f.label) {
+        <button [attr.aria-pressed]="filter === f.kind" (click)="loadHistory(f.kind)">{{ f.label }}</button>
+      }
+    </div>
+    @let historyList = history;
+    @for (m of historyList; track m.kind + m.id; let i = $index) {
+      @if (i === 0 || historyList[i - 1].day !== m.day) {
+        <h2 class="date">{{ stamp(m.occurredAtMs) }}</h2>
+      }
+      <div class="entry">
+        <i
+          class="symbol fas"
+          [ngClass]="
+            m.kind === 'transfer'
+              ? 'fa-exchange-alt transferIcon'
+              : m.kind === 'adjust'
+                ? 'fa-sliders-h adjustIcon'
+                : m.kind === 'expense'
+                  ? 'fa-arrow-up expenseIcon'
+                  : 'fa-arrow-down incomeIcon'
+          "
+        ></i>
+        <div class="min-w-0 flex-1">
+          <div class="line">
+            <span class="wrap-anywhere">{{ m.title }}</span
+            ><strong [class.text-green-300]="m.deltaMinor > 0" [class.text-red-300]="m.deltaMinor < 0"
+              >{{ m.deltaMinor > 0 ? '+' : m.deltaMinor < 0 ? '−' : '' }}$
+              {{ money(m.deltaMinor < 0 ? -m.deltaMinor : m.deltaMinor) }}</strong
+            >
+          </div>
+          @if (m.kind === 'adjust') {
+            <p class="minor">調整當時 $ {{ money(m.beforeMinor!) }} → $ {{ money(m.afterMinor!) }}</p>
+            @if (m.balanceMinor !== m.afterMinor) {
+              <p class="minor">舊帳異動後重算餘額 $ {{ money(m.balanceMinor) }}</p>
+            }
+            @if (m.note) {
+              <p class="minor">{{ m.note }}</p>
+            }
+          } @else {
+            <div class="line minor">
+              <span>{{ m.source || m.note || m.label }}</span
+              ><span>餘額 $ {{ money(m.balanceMinor) }}</span>
+            </div>
+            @if (m.source && m.note) {
+              <p class="minor">{{ m.note }}</p>
+            }
+          }
+        </div>
+        @if (m.kind === 'income' || m.kind === 'expense') {
+          <a
+            class="rowlink"
+            [attr.aria-label]="'編輯' + m.title"
+            [routerLink]="m.kind === 'income' ? '/addIncome' : '/editExpense'"
+            [queryParams]="{ id: m.id, backBank: id }"
+          ></a>
+        } @else if (m.kind === 'transfer') {
+          <a
+            class="rowlink"
+            [attr.aria-label]="'查看' + m.otherName"
+            [routerLink]="['/setting/banks', m.otherId]"
+          ></a>
+        }
+      </div>
+    }
+    @if (loadingPage) {
+      <p role="status" class="text-center py-6">載入中…</p>
+    } @else if (pageFailed || cursor) {
+      <button class="action text-blue-200" (click)="loadHistory(filter, cursor)">
+        {{ pageFailed ? '明細載入失敗，點此重試' : '載入更多' }}
+      </button>
+    } @else if (!history.length) {
+      <p class="p-8 text-center text-gray-400">尚無符合的交易紀錄</p>
+    }
+    @if (!filter && !cursor && !pageFailed && !loadingPage) {
+      <div class="line px-4 py-5 text-sm text-gray-400">
+        期初餘額 <span>$ {{ money(bank.initialMinor) }}</span>
+      </div>
+    }
+  } @else {
+    <header>
+      <button routerLink="/setting" aria-label="返回設定"><i class="fas fa-arrow-left"></i></button>
+      <h1>銀行帳戶</h1>
+      <button (click)="open('新增銀行')" aria-label="新增銀行" class="rounded-full bg-gray-700">
+        <i class="fas fa-plus"></i>
+      </button>
+    </header>
+    <section class="hero">
+      <p>
+        銀行總餘額 <span>{{ rows.length }} 家銀行</span>
+      </p>
+      <div>
+        <span>TWD</span><strong>{{ money(total) }}</strong>
+      </div>
+    </section>
+    <div class="flex justify-between items-center text-sm text-gray-300 px-4 py-2">
+      <span>銀行／最後更新</span>
+      <button
+        class="py-2 text-blue-200 disabled:opacity-50"
+        routerLink="/setting/transfer"
+        [disabled]="rows.length < 2"
+      >
+        <i class="fas fa-exchange-alt mr-1"></i> 銀行轉帳
+      </button>
+    </div>
+    <div class="space-y-2">
+      @for (bank of rows; track bank.id) {
+        <button class="bank bg-gray-700 hover:bg-gray-600" [routerLink]="['/setting/banks', bank.id]">
+          <span class="symbol" [style.background]="colors[$index % colors.length]"
+            ><i class="fas fa-university"></i
+          ></span>
+          <span class="min-w-0 text-left"
+            ><span class="block truncate">{{ bank.name }}</span
+            ><span class="block text-sm text-gray-300 mt-1">{{ stamp(bank.updatedAtMs) }}</span></span
+          >
+          <span class="text-lg tabular-nums wrap-anywhere">$ {{ money(bank.balanceMinor) }}</span
+          ><i class="fas fa-chevron-right text-xs text-gray-400"></i>
+        </button>
+      } @empty {
+        <button class="action bg-blue-600" (click)="open('新增銀行')">新增第一家銀行</button>
+      }
+    </div>
+    <p class="px-4 py-5 text-sm text-gray-300">
+      <a routerLink="/pending" class="text-blue-200">查看待確認收支 &gt;</a>
+    </p>
+  }
+  @if (notice) {
+    <div role="status" class="toast">{{ notice }}</div>
+  }
+</main>
+<dialog
+  #sheet
+  (cancel)="saving && $event.preventDefault()"
+  aria-labelledby="editTitle"
+  (click)="$event.target === sheet ? close() : null"
+>
+  <form (submit)="$event.preventDefault(); save()" class="p-5 bg-gray-800">
+    <fieldset [disabled]="saving" class="min-w-0">
+      <div class="line mb-5">
+        <h2 class="text-lg font-semibold" id="editTitle">{{ action }}</h2>
+        <button type="button" (click)="close()" aria-label="關閉" class="h-9 w-9">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      @if (saveError) {
+        <p role="alert" class="text-red-300 mb-3">{{ saveError }}</p>
+      }
+      @if (action === '刪除銀行') {
+        <p class="mb-5">確定要刪除這家銀行？</p>
+        <div class="flex gap-3">
+          <button type="button" class="action bg-gray-600" (click)="close()">取消</button>
+          <button type="submit" [disabled]="saving" class="action bg-red-600">確認刪除</button>
+        </div>
+      } @else {
+        @if (action === '手動調整') {
+          <p class="line mb-5">
+            {{ active?.name }} <span>$ {{ money(active?.balanceMinor || 0) }}</span>
+          </p>
+          <label
+            >實際餘額（TWD）<input
+              name="amount"
+              inputmode="decimal"
+              class="text-right text-2xl"
+              [(ngModel)]="amount"
+          /></label>
+          <label
+            >調整原因<input
+              name="note"
+              placeholder="選填，例如更正期初餘額"
+              maxlength="60"
+              [(ngModel)]="note"
+          /></label>
+          @if (!error) {
+            <div class="preview mb-4">
+              <p>
+                調整差額
+                <b
+                  >{{ cents > (active?.balanceMinor || 0) ? '+' : ''
+                  }}{{ money(cents - (active?.balanceMinor || 0)) }} 元</b
+                >
+              </p>
+              <p>會留下調整紀錄，不計入收支。</p>
+            </div>
+          }
+        } @else {
+          <label
+            >銀行名稱<input name="bank" maxlength="24" placeholder="例如 玉山銀行" [(ngModel)]="name"
+          /></label>
+          @if (action === '新增銀行') {
+            <label
+              >期初餘額（TWD）<input name="amount" inputmode="decimal" placeholder="0" [(ngModel)]="amount"
+            /></label>
+          }
+        }
+        @if (error) {
+          <p class="hint">{{ error }}</p>
+        }
+        <button class="action bg-blue-600 disabled:opacity-50" type="submit" [disabled]="saving || !!error">
+          {{ action === '手動調整' ? '儲存調整' : '儲存' }}
+        </button>
+        @if (action === '編輯銀行') {
+          @if (active?.hasMovements) {
+            <p class="text-sm text-gray-400 mt-4">已有交易紀錄，保留此銀行供日後查詢。</p>
+          } @else if (active?.hasPlans) {
+            <p class="text-sm text-gray-400 mt-4">此帳戶用於定期收支，請先變更規則再刪除。</p>
+          } @else {
+            <button
+              type="button"
+              class="w-full text-red-300 pt-5"
+              [disabled]="saving"
+              (click)="action = '刪除銀行'"
+            >
+              刪除銀行
+            </button>
+          }
+        }
+      }
+    </fieldset>
+  </form>
+</dialog>

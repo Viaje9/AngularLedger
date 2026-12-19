@@ -131,6 +131,8 @@ export class IncomeOverviewComponent implements OnInit {
     const stateData: EditIncomeInitData = {
       incomeStatus: StatusEnum.Edit,
       docId: item.id,
+      bankId: item.bankId ?? null,
+      source: item.source ?? '',
       date: item.date,
       price: item.price,
       tagId: item.tagId,

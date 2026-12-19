@@ -4,6 +4,7 @@ import { ApiError, type AppEnv } from './common';
 import { recurring } from './recurring';
 import { runDue, taipeiDate } from './monthly';
 import { tags } from './tags';
+import { banks } from './banks';
 import { entries } from './entries';
 import { settings } from './settings';
 import { authorizationRoutes } from './mcp-oauth';
@@ -39,6 +40,7 @@ export function createApp(resolveSubject: typeof accessSubject = accessSubject) 
   app.get('/api/v1/me', (c) => c.json({ account: { id: c.get('accountId') } }));
   app.route('/api/v1', tags);
   app.route('/api/v1', entries);
+  app.route('/api/v1', banks);
   app.route('/api/v1', settings);
   app.route('/api/v1', recurring);
 

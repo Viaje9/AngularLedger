@@ -11,10 +11,12 @@ import {
   type AppEnv,
   type Kind,
 } from './common';
+import { bankFields, assertBank } from './banks';
 import { monthlyItem, postEntries, resumeDate, runDue, taipeiDate, type Rule } from './monthly';
 
 export const recurring = new Hono<AppEnv>();
 const editFields = {
+  ...bankFields,
   name: z.string().trim().min(1).max(120),
   tagId: idSchema,
   amountMinor: amountSchema,
@@ -39,6 +41,8 @@ const changeSchema = z
   .strict();
 const decisionSchema = z
   .object({
+    ...bankFields,
+    expectedBankIds: z.array(z.uuid().nullable()).max(100).optional(),
     ids: z.array(z.uuid()).min(1).max(100),
     action: z.enum(['confirm', 'skip', 'restore']),
     amountMinor: amountSchema.min(1).optional(),
@@ -54,6 +58,8 @@ async function validate(
   db: D1Database,
   account: string,
   input: {
+    bankId?: string | null;
+    source?: string;
     kind: Kind;
     mode: Rule['mode'];
     amountMinor: number;
@@ -63,6 +69,9 @@ async function validate(
   },
   allowArchived = false,
 ) {
+  if (input.bankId && input.auto) invalid('auto', '指定銀行後須手動確認');
+  if (input.kind !== 'income' && input.source) invalid('source');
+  await assertBank(db, account, input.bankId);
   if (input.mode === 'variable' && input.auto) invalid('auto', '浮動金額須逐筆確認');
   if (input.mode !== 'variable' && !input.amountMinor) invalid('amountMinor');
   if (input.mode === 'installment') {
@@ -92,8 +101,8 @@ recurring.post('/recurring/plans', async (c) => {
   const result = await db
     .prepare(
       `INSERT INTO recurring_plans
-    (account_id,id,kind,tag_id,name,mode,amount_minor,start_date,terms,auto_post,auto_from,next_date)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id,id) DO NOTHING`,
+    (account_id,id,kind,tag_id,name,mode,amount_minor,start_date,terms,auto_post,auto_from,next_date,bank_id,income_source)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id,id) DO NOTHING`,
     )
     .bind(
       account,
@@ -108,13 +117,16 @@ recurring.post('/recurring/plans', async (c) => {
       Number(body.auto),
       today,
       body.start,
+      body.bankId ?? null,
+      body.source ?? '',
     )
     .run();
   if (!result.meta.changes) {
     const same = await db
       .prepare(
         `SELECT 1 FROM recurring_plans WHERE account_id=? AND id=? AND kind=?
-      AND tag_id=? AND name=? AND mode=? AND amount_minor=? AND start_date=? AND terms=? AND auto_post=?`,
+      AND tag_id=? AND name=? AND mode=? AND amount_minor=? AND start_date=? AND terms=? AND auto_post=?
+      AND bank_id IS ? AND income_source=?`,
       )
       .bind(
         account,
@@ -127,6 +139,8 @@ recurring.post('/recurring/plans', async (c) => {
         body.start,
         body.terms,
         Number(body.auto),
+        body.bankId ?? null,
+        body.source ?? '',
       )
       .first();
     if (!same) conflict();
@@ -149,17 +163,18 @@ recurring.patch('/recurring/plans/:id', async (c) => {
   if (body.revision !== rule.revision || !rule.next_date) conflict();
   if (rule.terms && body.amountMinor !== rule.amount_minor)
     invalid('amountMinor', '已建立的分期總額不可修改');
+  const bankId = body.bankId === undefined ? rule.bank_id : body.bankId;
   await validate(
     db,
     account,
-    { ...body, kind: rule.kind, terms: rule.terms, mode: rule.mode },
+    { ...body, bankId, kind: rule.kind, terms: rule.terms, mode: rule.mode },
     !body.active && body.tagId === rule.tag_id,
   );
   const next = !rule.active && body.active ? resumeDate(rule, today) : rule.next_date;
   const result = await db
     .prepare(
       `UPDATE recurring_plans SET tag_id=?,name=?,amount_minor=?,auto_post=?,
-    active=?,next_date=?,revision=revision+1,auto_from=?
+    active=?,next_date=?,revision=revision+1,auto_from=?,bank_id=?,income_source=?
     WHERE account_id=? AND id=? AND revision=? AND next_date=?`,
     )
     .bind(
@@ -170,6 +185,8 @@ recurring.patch('/recurring/plans/:id', async (c) => {
       Number(body.active),
       next,
       today,
+      bankId,
+      body.source ?? rule.income_source,
       account,
       id,
       body.revision,
@@ -188,9 +205,11 @@ recurring.post('/recurring/decisions', async (c) => {
   const single = action === 'confirm' && amountMinor !== undefined;
   if ((action !== 'confirm' || ids.length > 1) && (amountMinor !== undefined || tagId !== undefined))
     invalid('ids');
-  if (!single && tagId !== undefined) invalid('tagId');
+  if (!single && (tagId !== undefined || body.bankId !== undefined || body.source !== undefined)) invalid('ids');
+  if (body.expectedBankIds && (action !== 'confirm' || body.expectedBankIds.length !== ids.length)) invalid('expectedBankIds');
   const db = c.env.DB,
     account = c.get('accountId');
+  await assertBank(db, account, body.bankId);
   const state = action === 'restore' ? 'pending' : action === 'skip' ? 'skipped' : 'posted';
   const token = crypto.randomUUID();
   // Materialize the whole eligible set before changing any row. A stale, foreign,
@@ -201,7 +220,10 @@ recurring.post('/recurring/decisions', async (c) => {
       SELECT o.id FROM recurring_occurrences o JOIN recurring_plans p
         ON p.account_id=o.account_id AND p.id=o.plan_id
       JOIN tags t ON t.account_id=o.account_id AND t.id=coalesce(?,o.tag_id) AND t.kind=o.kind
-      WHERE o.account_id=? AND o.id IN (SELECT value FROM json_each(?)) AND o.status=?
+      JOIN json_each(?) j ON j.value=o.id
+      WHERE o.account_id=? AND o.status=?
+        AND (? IS NULL OR p.bank_id IS json_extract(?, '$['||j.key||']'))
+        AND (?='' OR o.kind='income')
         ${action === 'confirm' ? 'AND t.archived_at_ms IS NULL' : ''}
         ${action === 'confirm' && !single ? "AND p.mode!='variable'" : ''}
     )
@@ -210,9 +232,12 @@ recurring.post('/recurring/decisions', async (c) => {
     )
     .bind(
       tagId ?? null,
-      account,
       JSON.stringify(ids),
+      account,
       action === 'restore' ? 'skipped' : 'pending',
+      body.expectedBankIds ? JSON.stringify(body.expectedBankIds) : null,
+      JSON.stringify(body.expectedBankIds ?? []),
+      body.source ?? '',
       state,
       action === 'confirm' ? token : null,
       tagId ?? null,
@@ -220,7 +245,7 @@ recurring.post('/recurring/decisions', async (c) => {
       ids.length,
     );
   const result = await db.batch(
-    action === 'confirm' ? [decision, postEntries(db, token, account, amountMinor)] : [decision],
+    action === 'confirm' ? [decision, postEntries(db, token, account, body)] : [decision],
   );
   if (result[0].meta.changes !== ids.length) conflict();
   return c.body(null, 204);
@@ -233,6 +258,9 @@ recurring.post('/recurring/sync', async (c) => {
 });
 
 interface WithTag {
+  bank_id: string | null;
+  bank_name: string | null;
+  income_source: string;
   icon_name: string;
   archived_at_ms: number | null;
 }
@@ -259,16 +287,22 @@ recurring.get('/recurring', async (c) => {
   const [plans, items] = await db.batch([
     db
       .prepare(
-        `SELECT p.*,t.icon_name,t.archived_at_ms FROM recurring_plans p
+        `SELECT p.*,t.icon_name,t.archived_at_ms,b.name AS bank_name FROM recurring_plans p
+      LEFT JOIN bank_accounts b ON b.account_id=p.account_id AND b.id=p.bank_id
       JOIN tags t ON t.account_id=p.account_id AND t.id=p.tag_id
       WHERE p.account_id=? ORDER BY p.start_date,p.id`,
       )
       .bind(account),
     db
       .prepare(
-        `SELECT o.*,t.icon_name,t.archived_at_ms,e.amount_minor AS actual_minor
+        `SELECT o.*,t.icon_name,t.archived_at_ms,e.amount_minor AS actual_minor,
+        CASE WHEN o.status='posted' THEN e.bank_id ELSE p.bank_id END AS bank_id,
+        CASE WHEN o.status='posted' THEN coalesce(e.income_source,'') ELSE p.income_source END AS income_source,
+        b.name AS bank_name
       FROM recurring_occurrences o JOIN tags t ON t.account_id=o.account_id AND t.id=o.tag_id
       LEFT JOIN ledger_entries e ON e.account_id=o.account_id AND e.kind=o.kind AND e.id='rec-'||o.id
+      JOIN recurring_plans p ON p.account_id=o.account_id AND p.id=o.plan_id
+      LEFT JOIN bank_accounts b ON b.account_id=o.account_id AND b.id=CASE WHEN o.status='posted' THEN e.bank_id ELSE p.bank_id END
       WHERE o.account_id=? AND (o.status='pending' OR o.due_date BETWEEN ? AND ?)
       ORDER BY o.due_date DESC,o.name`,
       )
@@ -279,6 +313,7 @@ recurring.get('/recurring', async (c) => {
     id: o.id,
     planId: o.plan_id,
     kind: o.kind,
+    bankId: o.bank_id, bankName: o.bank_name, source: o.income_source,
     tagId: o.tag_id,
     iconName: o.icon_name,
     archived: o.archived_at_ms !== null,
@@ -297,6 +332,7 @@ recurring.get('/recurring', async (c) => {
         id: 'forecast-' + rule.id + '-' + month,
         planId: rule.id,
         kind: rule.kind,
+        bankId: rule.bank_id, bankName: rule.bank_name, source: rule.income_source,
         tagId: rule.tag_id,
         iconName: rule.icon_name,
         archived: rule.archived_at_ms !== null,
@@ -314,6 +350,7 @@ recurring.get('/recurring', async (c) => {
     plans: rules.map((p) => ({
       id: p.id,
       kind: p.kind,
+      bankId: p.bank_id, bankName: p.bank_name, source: p.income_source,
       tagId: p.tag_id,
       name: p.name,
       mode: p.mode,

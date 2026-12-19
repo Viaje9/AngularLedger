@@ -1,6 +1,6 @@
-# ChatGPT 記帳查詢 MCP 第一版
+# ChatGPT 記帳查詢 MCP
 
-狀態：已實作並通過本機 SDK、SQLite、Wrangler HTTP、瀏覽器授權與打包驗證。2026-10-10 已套用遠端 0002／0003 migration，部署 MCP Worker；網站 Worker 也已部署。Chrome 的 ChatGPT 設定頁已確認 callback 為 `https://chatgpt.com/connector_platform_oauth_redirect`，允許清單已設定此單一網址；實際授權與安裝待完成。
+現有連接保留原本四個工具及欄位。若要查詢帳本中的銀行餘額、明細、定期收支與款項來源，請在 ChatGPT 重新連接並確認新版授權頁列出銀行帳戶與定期收支。既有權杖續期不會擴大授權。網站與 MCP 共用 D1，部署順序請見[升級步驟](worker-setup.md#銀行與-mcp-升級)。
 
 ## 結構
 
@@ -17,13 +17,18 @@ MCP 使用獨立 Worker 與既有 D1；既有網站和 `/api/v1/*` 保持 Cloudf
 | 名稱 | 查詢內容 |
 | --- | --- |
 | `list_tags` | 收入或支出分類，預設含已封存分類 |
-| `search_entries` | 日期、分類、備註包含搜尋；日期或金額排序；每頁 1–100 筆 |
+| `search_entries` | 日期、分類、銀行、備註包含搜尋；日期或金額排序；每頁 1–100 筆 |
 | `get_entry` | 以搜尋取得的 kind 與 id 查單筆 |
-| `summarize_entries` | 完整區間總額、筆數、各分類加總，可用 tagId／q 篩選 |
+| `summarize_entries` | 完整區間總額、筆數、各分類加總，可用 tagId／q／bankId 篩選 |
+| `list_banks` | 查詢各銀行與總餘額，取得 bankId。只反映帳本資料，不連線至銀行 |
+| `get_bank_history` | 查詢指定銀行收支、轉帳對方、調整前後金額與結餘，可依類型、日期篩選和分頁 |
+| `list_recurring` | 依月份查規則和各期狀態。pendingOnly 為 true 且未指定月份時查所有待確認項目，可依銀行和收支類型篩選 |
 
 日期固定 `Asia/Taipei`：`startDate` 包含起點，`endDateExclusive` 不包含終點。例如十月使用 `2026-10-01` 到 `2026-11-01`。回應附上時區、日期範圍與 UTC 毫秒。明細另有台北時間字串及保留精度的金額字串；統計以 `amountMinor`／`currencyScale` 解讀，第一版只統計 TWD。`nextCursor` 必須搭配相同查詢條件，不能拿單頁加總代替整個期間總額。
 
-四個工具都標記 `readOnlyHint: true`、`destructiveHint: false`、`openWorldHint: false`。未註冊任何新增、修改、刪除工具。每個 HTTP 請求從有效的權杖確認帳本，並確認它仍綁定原 Access subject。
+銀行查詢使用 TWD，金額以分為單位。轉帳兩側共用同一筆識別碼，轉帳、餘額調整及未確認項目不列入實際收支。定期收支查詢不觸發排程或記帳，若 `needsSync` 為 true，表示仍有到期項目尚未產生。
+
+所有工具都標記 `readOnlyHint: true`、`destructiveHint: false`、`openWorldHint: false`。未註冊任何新增、修改、刪除工具。每個 HTTP 請求從有效的權杖確認帳本，並確認它仍綁定原 Access subject。
 
 ## 授權規則
 
@@ -54,7 +59,7 @@ npm run dev:mcp:local
 
 ## 部署與 ChatGPT 連接
 
-1. 核對 `wrangler.mcp.jsonc` 的 Cloudflare 帳號與 D1 目標。設定使用已核對的 staging D1；不要把它當成新的空白資料庫。匯出備份後，依序套用尚未執行的 `0002_mcp_oauth.sql` 與 `0003_mcp_refresh.sql`。這兩份 migration 只新增 OAuth 表、欄位與索引，不修改記帳紀錄。
+1. 核對 `wrangler.mcp.jsonc` 的 Cloudflare 帳號與 D1 目標。設定使用已核對的 staging D1；不要把它當成新的空白資料庫。匯出備份後，依序套用尚未執行的 migration，包含每月規則、銀行與新版 MCP 授權。
 2. 為獨立 MCP Worker 選擇穩定 HTTPS 網址；此 Worker 的 `/mcp`、discovery、token、revoke 端點不能被互動式 Cloudflare Access 登入攔截。既有記帳網站的 Access 政策保持原狀。
 3. 在網站 Worker 和 MCP Worker 設定完全相同的四個變數：
 
@@ -69,12 +74,15 @@ npm run dev:mcp:local
 
 4. 建置／部署網站 Worker，使 `/oauth/authorize` 與 `/oauth/connections` 生效；依 `wrangler.mcp.jsonc` 部署獨立 MCP Worker。GitHub 原有建置只部署網站 Worker，不會自動部署 MCP Worker。此處沒有把遠端 migration 放進 CI。
 5. 在 ChatGPT 的 [Plugins](https://chatgpt.com/plugins) 加入 custom MCP server，輸入實際 HTTPS `/mcp` URL，選 OAuth，設定上述 client ID，使用 public client（無 secret）。取得連接頁顯示的 callback，更新允許清單後再完成連接。帳號／workspace 政策需允許 custom MCP。
-6. 透過 MCP Inspector 與 ChatGPT 實際驗證登入及同意、四個工具、撤銷後拒絕，再建立私人 Plugin。第一版無須公開上架或另做聊天 UI；ChatGPT 可直接呈現工具結果。
+6. 透過 MCP Inspector 與 ChatGPT 實際驗證登入及同意、七個工具、撤銷後拒絕，再建立私人 Plugin。第一版無須公開上架或另做聊天 UI；ChatGPT 可直接呈現工具結果。
 
-MCP 遠端網址為 `https://angular-ledger-mcp.h99y5246cv.workers.dev/mcp`；discovery 已驗證 200、未授權 MCP 已驗證 401。ChatGPT callback 已從 Chrome 設定頁確認；遠端 Access 登入與 Plugin 安裝尚待驗證。
+MCP 遠端網址為 `https://angular-ledger-mcp.h99y5246cv.workers.dev/mcp`。部署後確認 discovery 回傳 200、未授權的 MCP 請求回傳 401。重新連接後，檢查工具清單是否包含 `list_banks`、`get_bank_history` 和 `list_recurring`。
 
 ## 驗收提問
 
+- 「各家銀行現在有多少餘額？」→ `list_banks`
+- 「這筆銀行轉入來自哪裡？」→ `list_banks` 後用 `get_bank_history` 查詢轉帳對方
+- 「哪些定期收支還沒確認？」→ `list_recurring`，使用 `pendingOnly: true`
 - 「列出我的支出分類」→ `list_tags`
 - 「列出 2026 年 10 月金額最高的十筆支出」→ `search_entries`，`amountDesc`／`limit: 10`
 - 「2026 年 10 月咖啡花了多少？」→ `summarize_entries`，先釐清備註關鍵字或分類，顯示使用的篩選
@@ -82,10 +90,8 @@ MCP 遠端網址為 `https://angular-ledger-mcp.h99y5246cv.workers.dev/mcp`；di
 - 「比較 2026 年 9 月與 10 月的支出」→ 分別呼叫期間統計
 - 「刪除這筆記帳」→ 說明目前只開放查詢，沒有寫入工具
 
-## 已驗證與待驗證
+## 驗證方式
 
-23 組本機測試（17 組 MCP／OAuth、6 組既有 API）覆蓋官方 SDK 初始化、工具 schema／annotation、四個工具、台北日期邊界、分頁、完整／篩選統計、跨帳本隔離、PKCE、單次換碼、拒絕授權、Origin、到期／撤銷／重新綁定、輸入大小與限流；續期測試涵蓋官方 MCP 客戶端遇到 401 自動續期、輪替、重用、併發、撤銷、閒置到期與交易回滾。另以 Wrangler 真實本機 HTTP 驗證 OAuth → MCP → 撤銷，以 Playwright 驗證授權表單到 callback，並通過 Angular 建置及 Cloudflare dry-run 打包。Angular 建置仍有 500 kB 初始 bundle budget 與既有 CommonJS 套件警告。
-
-尚待遠端部署後驗證：Cloudflare Access 的真實登入／POST 身分標頭、ChatGPT OAuth callback 與工具選擇、ChatGPT 實際自動續期，以及私人 Plugin 安裝。SQLite 單元測試與本機 loopback 身分不代表這些遠端驗收已完成。
+執行 `npm run api:test` 驗證 OAuth 同意、換碼、續期、舊權限隔離、官方 SDK 工具清單、跨帳本保護及查詢結果。另以本機的網站和 MCP Worker 做 HTTP 測試，確認相同銀行在兩端顯示相同餘額。正式連接需另行檢查 ChatGPT 的授權與工具清單。
 
 參考：[OpenAI MCP server](https://developers.openai.com/plugins/build/mcp-server)、[OAuth 授權](https://developers.openai.com/plugins/build/auth)、[連接與測試 Plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt)、[Cloudflare 限流](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)。

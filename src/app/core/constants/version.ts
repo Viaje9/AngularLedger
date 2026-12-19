@@ -1,3 +1,3 @@
-const version = '0.0.51';
+const version = '0.0.52';
 
 export { version };

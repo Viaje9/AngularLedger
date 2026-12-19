@@ -71,6 +71,15 @@ export type TagOrderRequest = {
 };
 
 export type Entry = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId: string | null;
+    /**
+     * 收入款項來源
+     */
+    source: string;
+    bankName: string | null;
     id: Id;
     kind: EntryKind;
     occurredAtMs: EpochMs;
@@ -83,6 +92,14 @@ export type Entry = {
 };
 
 export type EntryCreate = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId?: string | null;
+    /**
+     * 收入款項來源
+     */
+    source?: string;
     kind: EntryKind;
     occurredAtMs: EpochMs;
     amountMinor: number;
@@ -96,6 +113,14 @@ export type EntryCreate = {
  * 零元只允許原本已是零元且 amountMinor 未變的舊資料。
  */
 export type EntryUpdate = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId?: string | null;
+    /**
+     * 收入款項來源
+     */
+    source?: string;
     occurredAtMs: EpochMs;
     amountMinor: AmountMinor;
     currencyCode: TwdCode;
@@ -160,7 +185,91 @@ export type SavedDescriptionsImportResponse = {
     alreadyPresent: number;
 };
 
+export type BankName = string;
+
+export type BankAmount = number;
+
+export type Bank = {
+    id: string;
+    name: BankName;
+    initialMinor: BankAmount;
+    balanceMinor: number;
+    updatedAtMs: EpochMs;
+    hasMovements: boolean;
+    hasPlans: boolean;
+};
+
+export type BankList = {
+    items: Array<Bank>;
+    totalMinor: number;
+    currencyCode: TwdCode;
+    currencyScale: TwdScale;
+};
+
+export type BankCreate = {
+    name: BankName;
+    initialMinor: BankAmount;
+};
+
+export type BankCreated = {
+    id: string;
+};
+
+export type BankRename = {
+    name: BankName;
+};
+
+export type BankTransfer = {
+    requestId: string;
+    bankId: string;
+    otherId: string;
+    amountMinor: number;
+    note?: string;
+};
+
+export type BankAdjustment = {
+    requestId: string;
+    bankId: string;
+    expectedMinor: number;
+    afterMinor: BankAmount;
+    note?: string;
+};
+
+export type MovementKind = 'expense' | 'income' | 'transfer' | 'adjust';
+
+export type BankMovement = {
+    id: Id;
+    kind: MovementKind;
+    occurredAtMs: EpochMs;
+    deltaMinor: number;
+    balanceMinor: number;
+    beforeMinor: number | null;
+    afterMinor: number | null;
+    otherId: string | null;
+    otherName: string | null;
+    note: string;
+    source: string;
+    tagName: string | null;
+};
+
+export type BankHistory = {
+    bankId: string;
+    bankName: string;
+    items: Array<BankMovement>;
+    nextCursor: string | null;
+    currencyCode: TwdCode;
+    currencyScale: TwdScale;
+};
+
 export type RecurringCreate = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId?: string | null;
+    /**
+     * 收入款項來源
+     */
+    source?: string;
     requestId: string;
     name: string;
     tagId: Id;
@@ -177,6 +286,14 @@ export type RecurringPlanId = {
 };
 
 export type RecurringChange = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId?: string | null;
+    /**
+     * 收入款項來源
+     */
+    source?: string;
     name: string;
     tagId: Id;
     amountMinor: AmountMinor;
@@ -186,6 +303,15 @@ export type RecurringChange = {
 };
 
 export type RecurringPlan = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId: string | null;
+    /**
+     * 收入款項來源
+     */
+    source: string;
+    bankName: string | null;
     id: string;
     name: string;
     tagId: Id;
@@ -202,6 +328,15 @@ export type RecurringPlan = {
 };
 
 export type RecurringItem = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId: string | null;
+    /**
+     * 收入款項來源
+     */
+    source: string;
+    bankName: string | null;
     id: Id;
     planId: string;
     kind: EntryKind;
@@ -224,6 +359,18 @@ export type RecurringView = {
 };
 
 export type RecurringDecision = {
+    /**
+     * 銀行識別碼。明確傳 null 表示取消指定。
+     */
+    bankId?: string | null;
+    /**
+     * 收入款項來源
+     */
+    source?: string;
+    /**
+     * 依 ids 順序傳入畫面上的原規則銀行，若已異動則整批取消。單筆確認可另傳 bankId 覆寫本次帳戶。
+     */
+    expectedBankIds?: Array<string | null>;
     ids: Array<string>;
     action: 'confirm' | 'skip' | 'restore';
     amountMinor?: AmountMinor;
@@ -632,6 +779,7 @@ export type ListEntriesData = {
          * UTC Unix epoch 毫秒，不含終點；必須大於 fromMs。
          */
         toMs: EpochMs;
+        bankId?: string;
         tagId?: Id;
         q?: string;
         sort?: 'dateDesc' | 'dateAsc' | 'amountDesc' | 'amountAsc';
@@ -734,6 +882,7 @@ export type GetEntriesSummaryData = {
          */
         toMs: EpochMs;
         currencyCode: TwdCode;
+        bankId?: string;
         tagId?: Id;
         q?: string;
     };
@@ -1182,6 +1331,366 @@ export type DeleteSavedDescriptionResponses = {
 };
 
 export type DeleteSavedDescriptionResponse = DeleteSavedDescriptionResponses[keyof DeleteSavedDescriptionResponses];
+
+export type ListBanksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/banks';
+};
+
+export type ListBanksErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type ListBanksError = ListBanksErrors[keyof ListBanksErrors];
+
+export type ListBanksResponses = {
+    /**
+     * 成功
+     */
+    200: BankList;
+};
+
+export type ListBanksResponse = ListBanksResponses[keyof ListBanksResponses];
+
+export type CreateBankData = {
+    body: BankCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/banks';
+};
+
+export type CreateBankErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type CreateBankError = CreateBankErrors[keyof CreateBankErrors];
+
+export type CreateBankResponses = {
+    /**
+     * 成功
+     */
+    201: BankCreated;
+};
+
+export type CreateBankResponse = CreateBankResponses[keyof CreateBankResponses];
+
+export type DeleteBankData = {
+    body?: never;
+    path: {
+        /**
+         * 不透明 ID，呼叫端須做 URL 編碼。
+         */
+        id: Id;
+    };
+    query?: never;
+    url: '/api/v1/banks/{id}';
+};
+
+export type DeleteBankErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type DeleteBankError = DeleteBankErrors[keyof DeleteBankErrors];
+
+export type DeleteBankResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type DeleteBankResponse = DeleteBankResponses[keyof DeleteBankResponses];
+
+export type RenameBankData = {
+    body: BankRename;
+    path: {
+        /**
+         * 不透明 ID，呼叫端須做 URL 編碼。
+         */
+        id: Id;
+    };
+    query?: never;
+    url: '/api/v1/banks/{id}';
+};
+
+export type RenameBankErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type RenameBankError = RenameBankErrors[keyof RenameBankErrors];
+
+export type RenameBankResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type RenameBankResponse = RenameBankResponses[keyof RenameBankResponses];
+
+export type RecordTransferData = {
+    body: BankTransfer;
+    path?: never;
+    query?: never;
+    url: '/api/v1/banks/transfers';
+};
+
+export type RecordTransferErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type RecordTransferError = RecordTransferErrors[keyof RecordTransferErrors];
+
+export type RecordTransferResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type RecordTransferResponse = RecordTransferResponses[keyof RecordTransferResponses];
+
+export type RecordAdjustmentData = {
+    body: BankAdjustment;
+    path?: never;
+    query?: never;
+    url: '/api/v1/banks/adjustments';
+};
+
+export type RecordAdjustmentErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type RecordAdjustmentError = RecordAdjustmentErrors[keyof RecordAdjustmentErrors];
+
+export type RecordAdjustmentResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type RecordAdjustmentResponse = RecordAdjustmentResponses[keyof RecordAdjustmentResponses];
+
+export type GetBankHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * 不透明 ID，呼叫端須做 URL 編碼。
+         */
+        id: Id;
+    };
+    query?: {
+        kind?: MovementKind;
+        fromMs?: EpochMs;
+        toMs?: EpochMs;
+        limit?: number;
+        cursor?: string;
+    };
+    url: '/api/v1/banks/{id}/history';
+};
+
+export type GetBankHistoryErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type GetBankHistoryError = GetBankHistoryErrors[keyof GetBankHistoryErrors];
+
+export type GetBankHistoryResponses = {
+    /**
+     * 成功
+     */
+    200: BankHistory;
+};
+
+export type GetBankHistoryResponse = GetBankHistoryResponses[keyof GetBankHistoryResponses];
 
 export type GetRecurringData = {
     body?: never;

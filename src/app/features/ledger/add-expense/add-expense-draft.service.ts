@@ -3,6 +3,8 @@ import { AuthService } from '@src/app/core/services/auth.service';
 
 export interface AddExpenseDraft {
   docId?: string;
+  bankId?: string | null;
+  backBank?: string;
   date: string;
   price: number | undefined;
   selectedTagId: string;
@@ -35,6 +37,8 @@ export class AddExpenseDraftService {
             'selectedTagId' in value && typeof value.selectedTagId === 'string' &&
             'description' in value && typeof value.description === 'string' &&
             'tagGroupPage' in value && typeof value.tagGroupPage === 'number' &&
+            (!('bankId' in value) || value.bankId == null || typeof value.bankId === 'string') &&
+            (!('backBank' in value) || value.backBank == null || typeof value.backBank === 'string') &&
             (!('docId' in value) || typeof value.docId === 'string') &&
             (!('price' in value) || typeof value.price === 'number')) {
           this.draft = value as AddExpenseDraft;

@@ -1,3 +1,4 @@
+import { BankField } from '../shared/components/bank-field';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import dayjs from 'dayjs/esm';
@@ -8,7 +9,7 @@ import { TagInfo } from '../core/models/tag.model';
 import { changeRecurringPlan, decideRecurring, type RecurringPlan } from '../api/generated';
 
 @Component({
-  imports: [SharedModule],
+  imports: [SharedModule, BankField],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './list.html',
 })
@@ -108,7 +109,9 @@ export class RecurringList {
         body: {
           name: plan.name.trim(),
           amountMinor,
-          auto: plan.auto,
+          auto: !plan.bankId && plan.auto,
+          bankId: plan.bankId,
+          source: plan.source,
           tagId: plan.tagId,
           revision: plan.revision,
           active,

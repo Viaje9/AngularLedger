@@ -19,7 +19,8 @@ const { createApp } = await import(pathToFileURL(outputs[0]).href);
 const { createMcpApp } = await import(pathToFileURL(outputs[1]).href);
 const { sha256 } = await import(pathToFileURL(outputs[2]).href);
 after(() => Promise.all(outputs.map((path) => unlink(path))));
-const migrations = await Promise.all(['0001_init.sql', '0002_mcp_oauth.sql', '0003_mcp_refresh.sql'].map((name) => readFile(`migrations/${name}`, 'utf8')));
+const migrations = await Promise.all(['0001_init.sql', '0002_mcp_oauth.sql', '0003_mcp_refresh.sql',
+  '0004_recurring.sql', '0005_banks.sql', '0006_mcp_bank_consent.sql'].map((name) => readFile(`migrations/${name}`, 'utf8')));
 const site = createApp(async (request) => request.headers.get('X-Test-Subject') ?? 'unlinked');
 const mcp = createMcpApp();
 const verifier = 'a'.repeat(43);
@@ -178,12 +179,13 @@ test('授權碼綁定 client、redirect、resource 與 PKCE；只能兌換一次
   sql.close();
 });
 
-test('官方 SDK 初始化、四個唯讀工具、日期邊界、分頁、明細與完整期間加總', async () => {
+test('官方 SDK 初始化、七個唯讀工具、日期邊界、分頁、明細與完整期間加總', async () => {
   const { sql, env } = fixture();
   const client = await connect(env, await grantToken(env));
   try {
     const tools = (await client.listTools()).tools;
-    assert.deepEqual(tools.map((tool) => tool.name), ['list_tags', 'search_entries', 'get_entry', 'summarize_entries']);
+    assert.deepEqual(tools.map((tool) => tool.name), ['list_tags', 'search_entries', 'get_entry', 'summarize_entries',
+      'list_banks', 'get_bank_history', 'list_recurring']);
     assert.ok(tools.every((tool) => tool.annotations.readOnlyHint === true && tool.annotations.destructiveHint === false));
     const tags = await client.callTool({ name: 'list_tags', arguments: { kind: 'expense' } });
     assert.equal(tags.structuredContent.items[0].name, '飲食');
@@ -406,7 +408,7 @@ test('官方 MCP 客戶端遇到 401 自動續期，不需要互動式登入', a
       authProvider: provider, fetch: (input, init) => mcp.request(new Request(input, init), undefined, env),
     }));
     assert.notEqual(credentials.refresh_token, oldRefresh);
-    assert.equal((await client.listTools()).tools.length, 4);
+    assert.equal((await client.listTools()).tools.length, 7);
   } finally { await client.close(); sql.close(); }
 });
 
@@ -431,5 +433,141 @@ test('續期交易中途失敗會回滾，不會消耗原本 refresh token', asy
   const pending = await consent(env);
   assert.equal(pending.response.status, 400);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM mcp_oauth_grants').get().n, 0);
+  sql.close();
+});
+
+async function bankFixtures(env) {
+  const post = async (path, body, subject = 'subject-a') => {
+    const response = await site.request(
+      ledger + '/api/v1/' + path,
+      {
+        method: 'POST',
+        headers: { Origin: ledger, 'Content-Type': 'application/json', 'X-Test-Subject': subject },
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+    assert.ok(response.ok, path + ' ' + response.status);
+    return response.status === 204 ? null : response.json();
+  };
+  const a = (await post('banks', { name: '主帳戶', initialMinor: 100000 })).id;
+  const b = (await post('banks', { name: '存款', initialMinor: 20000 })).id;
+  const foreign = (await post('banks', { name: '另一帳本銀行', initialMinor: 9999 }, 'subject-b')).id;
+  const plan = await post('recurring/plans', {
+    requestId: crypto.randomUUID(),
+    kind: 'expense',
+    tagId: 'food',
+    name: '每月餐費',
+    amountMinor: 5000,
+    auto: false,
+    mode: 'variable',
+    terms: 0,
+    bankId: b,
+    start: new Date(Date.now() + 28800000).toISOString().slice(0, 10),
+  });
+  const item = await post('entries', {
+    kind: 'income',
+    tagId: 'salary',
+    occurredAtMs: Date.parse('2026-10-15T00:00:00+08:00'),
+    amountMinor: 1234,
+    currencyCode: 'TWD',
+    currencyScale: 2,
+    description: '工資',
+    source: '測試來源',
+    bankId: a,
+  });
+  await post('banks/transfers', { requestId: crypto.randomUUID(), bankId: a, otherId: b, amountMinor: 500 });
+  await post('banks/adjustments', {
+    requestId: crypto.randomUUID(),
+    bankId: b,
+    expectedMinor: 20500,
+    afterMinor: 20509,
+    note: '更正',
+  });
+  return { a, b, foreign, plan, item };
+}
+
+test('銀行 MCP 只讀取獲授權帳本，工具共用明細、期間統計、轉帳、調整與待確認規則', async () => {
+  const { sql, env } = fixture();
+  const { a, b, foreign, plan, item } = await bankFixtures(env);
+  const client = await connect(env, await grantToken(env));
+  const call = (name, args = {}) => client.callTool({ name, arguments: args });
+  const read = async (name, args) => {
+    const response = await call(name, args);
+    assert.ok(!response.isError, response.content[0].text);
+    return response.structuredContent;
+  };
+  try {
+    const banks = await read('list_banks');
+    assert.equal(banks.totalMinor, 121243);
+    assert.equal(banks.items.length, 2);
+    assert.equal(banks.items.find((x) => x.id === a).balanceMinor, 100734);
+    assert.equal(banks.items.find((x) => x.id === b).balanceMinor, 20509);
+    const income = { ...range, kind: 'income', bankId: a };
+    assert.equal((await read('summarize_entries', income)).totalMinor, 1234);
+    assert.equal((await read('summarize_entries', { ...income, bankId: b })).totalMinor, 0);
+    const result = (await read('search_entries', income)).items;
+    assert.equal(result.length, 1);
+    assert.equal(result[0].bankName, '主帳戶');
+    assert.equal(result[0].source, '測試來源');
+    assert.equal((await read('get_entry', { kind: 'income', id: item.id })).entry.bankId, a);
+    const history = await read('get_bank_history', { bankId: b, limit: 1 });
+    assert.ok(history.hasMore);
+    const next = await read('get_bank_history', { bankId: b, limit: 1, cursor: history.nextCursor });
+    const rows = history.items.concat(next.items);
+    assert.equal(rows.find((r) => r.kind === 'adjust').beforeMinor, 20500);
+    assert.equal(rows.find((r) => r.kind === 'transfer').otherName, '主帳戶');
+    assert.equal((await read('get_bank_history', income)).items.length, 1);
+    const pending = await read('list_recurring', { pendingOnly: true, bankId: b });
+    assert.equal(pending.items.length, 1);
+    assert.equal(pending.items[0].bankId, b);
+    assert.equal(pending.items[0].planId, plan.id);
+    assert.equal(pending.plans[0].mode, 'variable');
+    assert.equal((await read('list_recurring', { bankId: foreign })).items.length, 0);
+    assert.equal((await call('get_bank_history', { bankId: foreign })).isError, true);
+    assert.equal((await call('list_banks', { accountId: 'b' })).isError, true);
+    assert.equal((await call('get_bank_history', { bankId: b, startDate: range.startDate })).isError, true);
+    for (const name of ['transfer', 'adjust_bank', 'confirm_recurring', 'create_bank']) {
+      assert.equal((await call(name)).isError, true);
+    }
+    assert.equal((await read('list_banks')).totalMinor, banks.totalMinor);
+    assert.equal(sql.prepare('SELECT status FROM recurring_occurrences').get().status, 'pending');
+  } finally {
+    await client.close();
+    sql.close();
+  }
+});
+
+test('舊的授權與續期仍只有原四個工具，不傳送銀行名稱、識別碼或款項來源', async () => {
+  const { sql, env } = fixture();
+  const { a, item } = await bankFixtures(env);
+  const pending = await consent(env);
+  sql.exec("UPDATE mcp_oauth_grants SET bank_access=0 WHERE kind='consent'");
+  const approval = await approve(env, pending.consent);
+  const code = new URL(approval.headers.get('Location')).searchParams.get('code');
+  const first = await (await exchange(env, code)).json();
+  const renewed = await (await refresh(env, first.refresh_token)).json();
+  for (const token of [first.access_token, renewed.access_token]) {
+    const client = await connect(env, token);
+    try {
+      assert.equal((await client.listTools()).tools.length, 4);
+      assert.equal((await client.callTool({ name: 'list_banks', arguments: {} })).isError, true);
+      const income = { ...range, kind: 'income' };
+      assert.equal(
+        (await client.callTool({ name: 'summarize_entries', arguments: { ...income, bankId: a } })).isError,
+        true,
+      );
+      for (const query of [
+        { name: 'get_entry', arguments: { kind: 'income', id: item.id } },
+        { name: 'search_entries', arguments: income },
+      ]) {
+        const response = await client.callTool(query);
+        assert.ok(!response.isError);
+        assert.doesNotMatch(JSON.stringify(response), /bankId|bankName|測試來源|主帳戶/);
+      }
+    } finally {
+      await client.close();
+    }
+  }
   sql.close();
 });

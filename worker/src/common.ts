@@ -120,6 +120,7 @@ export const tagJson = (r: TagRow) => ({
 export interface EntryRow {
   id: string; kind: Kind; occurred_at_ms: number; amount_minor: number;
   currency_code: string; currency_scale: number; tag_id: string;
+  bank_id: string | null; bank_name: string | null; income_source: string;
   description: string; tag_name: string; tag_icon_name: string;
   tag_sort_order: number; tag_archived_at_ms: number | null;
 }
@@ -128,6 +129,7 @@ export const entryJson = (r: EntryRow) => ({
   id: r.id, kind: r.kind, occurredAtMs: r.occurred_at_ms,
   amountMinor: r.amount_minor, currencyCode: r.currency_code,
   currencyScale: r.currency_scale, tagId: r.tag_id, description: r.description,
+  bankId: r.bank_id, bankName: r.bank_name, source: r.income_source,
   tag: {
     id: r.tag_id, kind: r.kind, name: r.tag_name,
     iconName: r.tag_icon_name, sortOrder: r.tag_sort_order,
@@ -137,7 +139,32 @@ export const entryJson = (r: EntryRow) => ({
 
 export const entrySelect = `SELECT e.id, e.kind, e.occurred_at_ms, e.amount_minor,
   e.currency_code, e.currency_scale, e.tag_id, e.description,
+  e.bank_id, b.name AS bank_name, e.income_source,
   t.name AS tag_name, t.icon_name AS tag_icon_name,
   t.sort_order AS tag_sort_order, t.archived_at_ms AS tag_archived_at_ms
   FROM ledger_entries e JOIN tags t
-    ON t.account_id = e.account_id AND t.id = e.tag_id AND t.kind = e.kind`;
+    ON t.account_id = e.account_id AND t.id = e.tag_id AND t.kind = e.kind
+  LEFT JOIN bank_accounts b ON b.account_id=e.account_id AND b.id=e.bank_id`;
+
+export function encodeCursor(value: unknown): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function decodeCursor(raw: string, filter: string): { value: number; id: string } {
+  if (raw.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(raw)) {
+    throw new ApiError(400, 'INVALID_CURSOR', '分頁游標無效');
+  }
+  try {
+    const base64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!data || typeof data !== 'object') throw new Error();
+    const parsed = data as { filter?: unknown; value?: unknown; id?: unknown };
+    if (parsed.filter !== filter || !Number.isSafeInteger(parsed.value) || (parsed.value as number) < 0 ||
+        typeof parsed.id !== 'string' || !parsed.id) throw new Error();
+    return { value: parsed.value as number, id: parsed.id };
+  } catch {
+    throw new ApiError(400, 'INVALID_CURSOR', '分頁游標無效');
+  }
+}

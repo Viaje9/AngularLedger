@@ -20,6 +20,7 @@ const toTag = (tag: Tag): TagInfo => ({
 });
 
 const toItem = (entry: Entry): LedgerItem => ({
+  bankId: entry.bankId, bankName: entry.bankName, source: entry.source,
   id: entry.id, date: new Date(entry.occurredAtMs),
   price: (entry.amountMinor / 10 ** entry.currencyScale).toString(),
   tagId: entry.tagId, description: entry.description, tagInfo: toTag(entry.tag),
@@ -228,6 +229,7 @@ export class LedgerService {
   private async add(kind: EntryKind, value: AddLedgerItem) {
     const { data } = await createEntry({ body: {
       kind, occurredAtMs: value.date.getTime(), amountMinor: amountMinor(value.price),
+      bankId: value.bankId, source: value.source,
       currencyCode: 'TWD', currencyScale: 2, tagId: value.tagId, description: value.description,
     }, throwOnError: true });
     return toItem(data);
@@ -236,6 +238,7 @@ export class LedgerService {
   private async update(kind: EntryKind, value: AddLedgerItem & { docId: string }) {
     const { data } = await updateEntry({ path: { kind, id: value.docId }, body: {
       occurredAtMs: value.date.getTime(), amountMinor: amountMinor(value.price),
+      bankId: value.bankId, source: value.source,
       currencyCode: 'TWD', currencyScale: 2, tagId: value.tagId, description: value.description,
     }, throwOnError: true });
     return toItem(data);
