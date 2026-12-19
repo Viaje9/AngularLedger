@@ -6,3 +6,8 @@
   overflow-y: auto;
   touch-action: pan-y !important;
 }
+
+.budget-row .text-xl {
+  font-size: var(--amount-size, var(--text-xl));
+  line-height: 1.75rem;
+}

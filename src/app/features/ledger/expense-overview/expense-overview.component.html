@@ -91,23 +91,37 @@
   <div class="sticky bottom-0">
     <!-- Budget progress -->
     @if(showBudget) {
-    <div routerLink="/setting/budget"
-      class="bg-red-300 text-red-800 grid grid-cols-2 min-[520px]:grid-cols-4 gap-2 p-3 text-center tabular-nums wrap-anywhere">
-      <div>
-        <span class="block text-lg sm:text-xl">$ {{ calculateRangeDayBudget() | number }}</span>
-        <span class="text-sm">週期餘額</span>
-      </div>
-      <div>
-        <span class="block text-lg sm:text-xl">$ {{ calculateTodayBudget() | number }}</span>
-        <span class="text-sm">每日剩餘</span>
-      </div>
-      <div>
-        <span class="block text-lg sm:text-xl">$ {{ currentRangeBudget | number }}</span>
-        <span class="text-sm">剩餘預算</span>
-      </div>
-      <div>
-        <span class="block text-lg sm:text-xl">$ {{ budgetAmount | number }}</span>
-        <span class="text-sm">預算總額</span>
+    <div routerLink="/setting/budget" class="bg-red-300 p-4 text-red-800">
+      <div #budgetRow class="budget-row flex justify-between items-center gap-x-1 whitespace-nowrap overflow-x-auto max-[350px]:-mx-2.5">
+        <div class="flex">
+          <div class="mr-1 flex flex-col items-center">
+            <span class="text-xl block"
+              >$ {{ calculateRangeDayBudget() | number }}</span
+            >
+            <span class="text-sm">週期餘額</span>
+          </div>
+        </div>
+        <div class="flex">
+          <div class="mr-1 flex flex-col items-center">
+            <span class="text-xl block"
+              >$ {{ calculateTodayBudget() | number }}</span
+            >
+            <span class="text-sm">每日剩餘</span>
+          </div>
+        </div>
+        <div class="flex">
+          <div class="mr-1 flex flex-col items-end">
+            <span class="text-xl block"
+              >$ {{ currentRangeBudget | number }}</span
+            >
+            <span class="text-sm">剩餘預算</span>
+          </div>
+          /
+          <div class="ml-1 flex flex-col items-end">
+            <span class="text-xl block">$ {{ budgetAmount | number }}</span>
+            <span class="text-sm">預算總額</span>
+          </div>
+        </div>
       </div>
     </div>
     }

@@ -1,5 +1,5 @@
 import { Schedule } from '@src/app/recurring/schedule';
-import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy, effect, type ElementRef, viewChild } from '@angular/core';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LoaderService } from '@src/app/core/services/loader.service';
@@ -23,6 +23,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
     styleUrl: './expense-overview.component.css'
 })
 export class ExpenseOverviewComponent implements OnInit {
+  private readonly budgetRow = viewChild<ElementRef<HTMLElement>>('budgetRow');
   readonly schedule = new Schedule();
 
   currentDate = new Date()
@@ -46,6 +47,31 @@ export class ExpenseOverviewComponent implements OnInit {
     private activatedRoute: ActivatedRoute,
     private preferences: PreferencesService,
   ) {
+    effect(onCleanup => {
+      const row = this.budgetRow()?.nativeElement;
+      if (!row || typeof ResizeObserver === 'undefined') return;
+
+      // Measure the original single row again after either the values or the viewport change.
+      let frame = 0;
+      const observer = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          row.style.removeProperty('--amount-size');
+          const width = row.clientWidth;
+          // Keep the labels unchanged. Very large amounts can still scroll at the minimum size.
+          for (let size = 19; size >= 12 && row.scrollWidth > width; size--) {
+            row.style.setProperty('--amount-size', `${size / 16}rem`);
+          }
+        });
+      });
+      observer.observe(row);
+      for (const column of row.children) observer.observe(column);
+      onCleanup(() => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+      });
+    });
+
     const dateString = this.activatedRoute.snapshot.queryParams['date']
 
     if (isValidDate(dateString)) {
