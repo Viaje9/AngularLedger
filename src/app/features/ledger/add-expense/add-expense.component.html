@@ -2,9 +2,9 @@
   <button type="button" class="w-10 text-left" aria-label="返回支出總覽" (click)="onClickBack()">
     <i class="fas fa-arrow-left" aria-hidden="true"></i>
   </button>
-  <h1 class="text-lg">新增支出</h1>
-  <button class="bg-gray-600 px-4 py-2 rounded" (click)="onClickSave()">
-    儲存
+  <h1 class="text-lg">{{ repeat.pending ? '定期支出' : '新增支出' }}</h1>
+  <button class="bg-gray-600 px-4 py-2 rounded" [disabled]="repeat.busy" (click)="onClickSave()">
+    {{ repeat.label }}
   </button>
 </div>
 <div class="bg-red-600 text-center p-10 flex">
@@ -12,6 +12,8 @@
   <input
     #priceInput
     [(ngModel)]="price"
+    [attr.aria-label]="repeat.mode==='分期付款' ? '分期總額' : repeat.optionalPrice ? '預估金額' : '金額'"
+    [placeholder]="repeat.mode==='分期付款' ? '分期總額' : repeat.optionalPrice ? '預估金額' : ''"
     autocomplete="off"
     id="tagName"
     type="number"
@@ -71,6 +73,16 @@
   }
 </div>
 <div class="bg-white py-4 border-t border-gray-300">
+  <app-repeat [draft]="repeat" [date]="date" [price]="price" />
+  @if (repeat.pending) {
+    <p class="p-4 text-gray-600">確認金額後才會計入當日收支。</p>
+    <button [disabled]="repeat.busy" class="w-full p-4 border-y text-gray-700" (click)="onClickBack()">稍後確認</button>
+  } @else if (repeat.mode !== '不重複') {
+    <label class="flex p-4 border-b justify-between">
+      <span><i class="fas fa-pencil-alt mr-4"></i>名稱</span>
+      <input class="min-w-0 w-3/5 text-right" [(ngModel)]="description" maxlength="120" placeholder="預設用分類名稱">
+    </label>
+  } @else {
   <button
     type="button"
     class="flex w-full p-4 border-b items-center justify-between text-left"
@@ -84,4 +96,5 @@
       {{ description }}
     </span>
   </button>
+  }
 </div>

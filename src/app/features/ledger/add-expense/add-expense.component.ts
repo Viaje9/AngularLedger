@@ -1,3 +1,4 @@
+import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
 import { Component, type OnInit, type OnDestroy, ElementRef, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TagInfo } from '@src/app/core/models/tag.model';
@@ -13,7 +14,7 @@ import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 @Component({
     selector: 'app-add-expense',
     imports: [
-        SharedModule,
+        SharedModule, RepeatComponent,
     ],
     templateUrl: './add-expense.component.html',
     styleUrl: './add-expense.component.css'
@@ -24,6 +25,7 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   maxTagGroupPage = 0
   currentTagGroupPage = 0
   translateFactor = 'translate(0, 0)'
+  readonly repeat = repeatDraft('expense');
   price!: number;
 
   tagsGroup: TagInfo[][] = [];
@@ -53,7 +55,15 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
     }
   }
   ngOnInit(): void {
+    if (this.repeat.pending) {
+      const p = this.repeat.pending;
+      if (p.value) this.price = p.value;
+      this.description = p.name;
+      this.selectedTagId = p.archived ? '' : p.tagId;
+    }
+
     void this.loadTags();
+    if (this.repeat.pending || this.route.snapshot.queryParams['repeat'] === '1') return;
     const { price, description } = this.route.snapshot.queryParams;
     const priceNum = parseFloat(price)
     if (priceNum > 0) {
@@ -88,6 +98,9 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
         return groups;
       }, []);
       this.maxTagGroupPage = this.tagsGroup.length;
+      if (this.repeat.pending) {
+        this.currentTagGroupPage = Math.max(0, this.tagsGroup.findIndex(page => page.some(tag => tag.id === this.selectedTagId)));
+      }
       this.currentTagGroupPage = Math.min(this.currentTagGroupPage, Math.max(0, this.maxTagGroupPage - 1));
       this.translateFactor = `translate(-${this.currentTagGroupPage * 100}%, 0)`;
     } catch {
@@ -126,6 +139,10 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   }
 
   onClickBack() {
+    if (this.repeat.pending || this.route.snapshot.queryParams['repeat'] === '1') {
+      void this.repeat.back();
+      return;
+    }
     this.draft.clear();
     this.router.navigate(['/'], {
       queryParams: {
@@ -137,6 +154,13 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   async onClickSave() {
     if (!this.saveCheck()) {
       return
+    }
+
+    if (this.repeat.pending || this.repeat.mode !== '不重複') {
+      const tag = this.tagsGroup.flat().find(t => t.id === this.selectedTagId);
+      if (!tag) return;
+      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName, dayjs(this.date).format('YYYY-MM-DD'));
+      return;
     }
 
     this.loaderService.start()
@@ -158,7 +182,7 @@ export class AddExpenseComponent implements OnInit, OnDestroy {
   saveCheck() {
     const checkTag = this.tagsGroup.some(tags => tags.some(tagInfo => tagInfo.id === this.selectedTagId))
 
-    if (!this.selectedTagId || !Number.isFinite(this.price) || this.price <= 0 || !checkTag) {
+    if (!this.selectedTagId || (!this.repeat.optionalPrice && (!Number.isFinite(this.price) || this.price <= 0)) || !checkTag) {
       this.modalService.openConfirm({
         content: '請輸入金額與選擇標籤',
         okText: '確認',

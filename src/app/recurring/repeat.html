@@ -1,0 +1,71 @@
+@if (draft.pending; as p) {
+  <div class="p-4 bg-gray-100 flex justify-between">
+    <span class="min-w-0 break-words"
+      ><i class="fas fa-redo mr-2"></i>{{ p.due }} · {{ p.name }} ·
+      {{ p.value ? (p.mode === '浮動金額' ? '預估 $ ' : '$ ') + (p.value | number) : '請輸入金額' }}</span
+    >
+    <button type="button" class="underline shrink-0 ml-3" [disabled]="draft.busy" (click)="draft.skip()">
+      略過本次
+    </button>
+  </div>
+  @if (p.archived) {
+    <p class="px-4 py-2 text-red-700">原分類已封存，請選擇其他分類。</p>
+  }
+} @else {
+  <label class="p-4 border-b flex justify-between">
+    <span><i class="fas fa-redo mr-4"></i>重複</span>
+    <select class="bg-white text-right" [(ngModel)]="draft.mode">
+      <option>不重複</option>
+      <option>固定金額</option>
+      <option>浮動金額</option>
+      @if (draft.kind === 'expense') {
+        <option>分期付款</option>
+      }
+    </select>
+  </label>
+  @if (draft.mode !== '不重複') {
+    @if (draft.mode === '分期付款') {
+      <label class="p-4 border-b flex justify-between"
+        >分期期數
+        <input class="text-right w-24" type="number" min="2" max="120" [(ngModel)]="draft.terms" />
+      </label>
+      @if (price && draft.terms > 1) {
+        <p class="bg-gray-100 px-4 py-2">
+          總額 $ {{ price | number }}，每月 $ {{ each | number }}，末期 $
+          {{ price - each * (draft.terms - 1) | number }}
+        </p>
+      }
+    }
+    <div class="p-4 border-b flex justify-between">週期<span>每月</span></div>
+    <label class="p-4 border-b flex justify-between"
+      >首次記帳日
+      <input
+        type="date"
+        min="2000-01-01"
+        max="2099-12-31"
+        [ngModel]="draft.start ?? (date | date: 'yyyy-MM-dd')"
+        (ngModelChange)="draft.start = $event"
+      />
+    </label>
+    @if ((draft.start ?? (date | date: 'yyyy-MM-dd') ?? '') < draft.today) {
+      <p class="px-4 py-2 text-amber-800 bg-amber-50">會從首次記帳日開始補列，過去的款項須逐筆或批次確認。</p>
+    }
+    @if (draft.mode === '浮動金額') {
+      <p class="p-4 bg-gray-100">上方預估金額可留空，確認實際金額後才記帳。</p>
+    } @else {
+      <label class="p-4 border-b flex justify-between"
+        >記帳方式
+        <select class="bg-white" [(ngModel)]="draft.auto">
+          <option [ngValue]="true">自動記帳</option>
+          <option [ngValue]="false">手動確認</option>
+        </select>
+      </label>
+      @if (draft.auto) {
+        <p class="p-4 text-sm bg-gray-100">到期自動記帳。若今天到期，建立時立即記帳。</p>
+      }
+    }
+  }
+}
+@if (draft.error) {
+  <p role="alert" class="p-4 text-red-700">{{ draft.error }}</p>
+}

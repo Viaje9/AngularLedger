@@ -1,3 +1,4 @@
+import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
 import { Component, ElementRef, TemplateRef, ViewChild, type OnInit } from '@angular/core';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { SharedModule } from '@src/app/shared/shared.module';
@@ -13,7 +14,7 @@ import dayjs from 'dayjs';
 @Component({
     selector: 'app-add-income',
     imports: [
-        SharedModule,
+        SharedModule, RepeatComponent,
     ],
     templateUrl: './add-income.component.html',
     styleUrl: './add-income.component.css'
@@ -31,6 +32,7 @@ export class AddIncomeComponent implements OnInit {
   maxTagGroupPage = 0
   currentTagGroupPage = 0
   translateFactor = 'translate(0, 0)'
+  readonly repeat = repeatDraft('income');
   price!: number;
 
   tagsGroup: TagInfo[][] = [];
@@ -60,11 +62,20 @@ export class AddIncomeComponent implements OnInit {
     }
   }
 
-  ngOnInit(): void { }
-
+  ngOnInit(): void {
+    if (this.repeat.pending) {
+      const p = this.repeat.pending;
+      if (p.value) this.price = p.value;
+      this.description = p.name;
+      this.selectedTagId = p.archived ? '' : p.tagId;
+      this.currentTagGroupPage = Math.max(0,this.tagsGroup.findIndex(page => page.some(tag => tag.id === this.selectedTagId)));
+      this.translateFactor = `translate(-${this.currentTagGroupPage * 100}%, 0)`;
+    }
+  }
 
   ngAfterViewInit(): void {
 
+    if (!this.tagGroupRef) return;
     const scrollWidth = this.scrollTagsRef.nativeElement.scrollWidth;
     const tagGroupWidth = this.tagGroupRef.nativeElement.scrollWidth;
     this.maxTagGroupPage = Math.ceil(scrollWidth / tagGroupWidth)
@@ -98,6 +109,10 @@ export class AddIncomeComponent implements OnInit {
   }
 
   onClickBack() {
+    if (this.repeat.pending || this.route.snapshot.queryParams['repeat'] === '1') {
+      void this.repeat.back();
+      return;
+    }
     this.router.navigate(['/incomeOverview'], {
       queryParams: { date: dayjs(this.date).format('YYYY-MM-DD') },
     });
@@ -107,6 +122,13 @@ export class AddIncomeComponent implements OnInit {
 
     if (!this.saveCheck()) {
       return
+    }
+
+    if (this.repeat.pending || this.repeat.mode !== '不重複') {
+      const tag = this.tagsGroup.flat().find(t => t.id === this.selectedTagId);
+      if (!tag) return;
+      await this.repeat.save(this.price, tag.id, this.description.trim() || tag.tagName, dayjs(this.date).format('YYYY-MM-DD'));
+      return;
     }
 
     this.loaderService.start()
@@ -149,7 +171,7 @@ export class AddIncomeComponent implements OnInit {
 
   saveCheck() {
     const originalPrice = Number(this.route.snapshot.data['data']?.price)
-    const validPrice = Number.isFinite(this.price) &&
+    const validPrice = this.repeat.optionalPrice || Number.isFinite(this.price) &&
       (this.price > 0 || (this.incomeStatus === StatusEnum.Edit && this.price === 0 && originalPrice === 0))
     if (!this.selectedTagId || !validPrice) {
       this.modalService.openConfirm({

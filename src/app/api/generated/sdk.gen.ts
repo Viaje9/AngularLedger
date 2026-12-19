@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArchiveTagData, ArchiveTagErrors, ArchiveTagResponses, CreateEntryData, CreateEntryErrors, CreateEntryResponses, CreateSavedDescriptionData, CreateSavedDescriptionErrors, CreateSavedDescriptionResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DeleteBudgetData, DeleteBudgetErrors, DeleteBudgetResponses, DeleteEntryData, DeleteEntryErrors, DeleteEntryResponses, DeleteSavedDescriptionData, DeleteSavedDescriptionErrors, DeleteSavedDescriptionResponses, GetBudgetData, GetBudgetErrors, GetBudgetResponses, GetEntriesSummaryData, GetEntriesSummaryErrors, GetEntriesSummaryResponses, GetEntryData, GetEntryErrors, GetEntryResponses, GetMeData, GetMeErrors, GetMeResponses, GetTagData, GetTagErrors, GetTagResponses, ListEntriesData, ListEntriesErrors, ListEntriesResponses, ListSavedDescriptionsData, ListSavedDescriptionsErrors, ListSavedDescriptionsResponses, ListTagsData, ListTagsErrors, ListTagsResponses, PutBudgetData, PutBudgetErrors, PutBudgetResponses, RestoreTagData, RestoreTagErrors, RestoreTagResponses, SaveDescriptionsFromEntriesData, SaveDescriptionsFromEntriesErrors, SaveDescriptionsFromEntriesResponses, SetTagOrderData, SetTagOrderErrors, SetTagOrderResponses, UpdateEntryData, UpdateEntryErrors, UpdateEntryResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses } from './types.gen';
+import type { ArchiveTagData, ArchiveTagErrors, ArchiveTagResponses, ChangeRecurringPlanData, ChangeRecurringPlanErrors, ChangeRecurringPlanResponses, CreateEntryData, CreateEntryErrors, CreateEntryResponses, CreateRecurringPlanData, CreateRecurringPlanErrors, CreateRecurringPlanResponses, CreateSavedDescriptionData, CreateSavedDescriptionErrors, CreateSavedDescriptionResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DecideRecurringData, DecideRecurringErrors, DecideRecurringResponses, DeleteBudgetData, DeleteBudgetErrors, DeleteBudgetResponses, DeleteEntryData, DeleteEntryErrors, DeleteEntryResponses, DeleteSavedDescriptionData, DeleteSavedDescriptionErrors, DeleteSavedDescriptionResponses, GetBudgetData, GetBudgetErrors, GetBudgetResponses, GetEntriesSummaryData, GetEntriesSummaryErrors, GetEntriesSummaryResponses, GetEntryData, GetEntryErrors, GetEntryResponses, GetMeData, GetMeErrors, GetMeResponses, GetRecurringData, GetRecurringErrors, GetRecurringResponses, GetTagData, GetTagErrors, GetTagResponses, ListEntriesData, ListEntriesErrors, ListEntriesResponses, ListSavedDescriptionsData, ListSavedDescriptionsErrors, ListSavedDescriptionsResponses, ListTagsData, ListTagsErrors, ListTagsResponses, PutBudgetData, PutBudgetErrors, PutBudgetResponses, RestoreTagData, RestoreTagErrors, RestoreTagResponses, SaveDescriptionsFromEntriesData, SaveDescriptionsFromEntriesErrors, SaveDescriptionsFromEntriesResponses, SetTagOrderData, SetTagOrderErrors, SetTagOrderResponses, SyncRecurringData, SyncRecurringErrors, SyncRecurringResponses, UpdateEntryData, UpdateEntryErrors, UpdateEntryResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -349,4 +349,85 @@ export const deleteSavedDescription = <ThrowOnError extends boolean = false>(opt
         }],
     url: '/api/v1/saved-descriptions/{id}',
     ...options
+});
+
+/**
+ * 取得每月規則、當月明細與所有尚待確認的項目
+ */
+export const getRecurring = <ThrowOnError extends boolean = false>(options?: Options<GetRecurringData, ThrowOnError>): RequestResult<GetRecurringResponses, GetRecurringErrors, ThrowOnError> => (options?.client ?? client).get<GetRecurringResponses, GetRecurringErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/recurring',
+    ...options
+});
+
+/**
+ * 新增每月規則，同一請求重送使用相同 requestId
+ */
+export const createRecurringPlan = <ThrowOnError extends boolean = false>(options: Options<CreateRecurringPlanData, ThrowOnError>): RequestResult<CreateRecurringPlanResponses, CreateRecurringPlanErrors, ThrowOnError> => (options.client ?? client).post<CreateRecurringPlanResponses, CreateRecurringPlanErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/recurring/plans',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 修改後續規則或暫停與恢復，不改動已產生的項目
+ */
+export const changeRecurringPlan = <ThrowOnError extends boolean = false>(options: Options<ChangeRecurringPlanData, ThrowOnError>): RequestResult<ChangeRecurringPlanResponses, ChangeRecurringPlanErrors, ThrowOnError> => (options.client ?? client).patch<ChangeRecurringPlanResponses, ChangeRecurringPlanErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/recurring/plans/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 逐筆確認實際金額、批次確認固定款項、略過或恢復
+ */
+export const decideRecurring = <ThrowOnError extends boolean = false>(options: Options<DecideRecurringData, ThrowOnError>): RequestResult<DecideRecurringResponses, DecideRecurringErrors, ThrowOnError> => (options.client ?? client).post<DecideRecurringResponses, DecideRecurringErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/recurring/decisions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 補齊目前帳本截至台灣今日到期的項目
+ */
+export const syncRecurring = <ThrowOnError extends boolean = false>(options: Options<SyncRecurringData, ThrowOnError>): RequestResult<SyncRecurringResponses, SyncRecurringErrors, ThrowOnError> => (options.client ?? client).post<SyncRecurringResponses, SyncRecurringErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'CF_Authorization',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/recurring/sync',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

@@ -1,6 +1,6 @@
 # Worker 開發與部署準備
 
-目前已實作 [OpenAPI 規格](../openapi/openapi.yaml)列出的 21 個操作。Angular 畫面已改用 Hey API 產生的 client 呼叫 Worker API，預算與常用備註也改存 D1。前端已移除 AngularFire、Firebase 設定與 FCM。登入狀態由 `GET /api/v1/me` 確認，正式登入及登出由 Cloudflare Access 處理。
+目前已實作 [OpenAPI 規格](../openapi/openapi.yaml)列出的 26 個操作。Angular 畫面已改用 Hey API 產生的 client 呼叫 Worker API，預算與常用備註也改存 D1。前端已移除 AngularFire、Firebase 設定與 FCM。登入狀態由 `GET /api/v1/me` 確認，正式登入及登出由 Cloudflare Access 處理。
 
 ## 本機指令
 
@@ -17,6 +17,14 @@ npm run dev:local
 - `api:test` 使用 Node 22 內建 SQLite 與測試身分檢查 Hono 路由、SQL 和帳本隔離；它不是 Cloudflare Access 的真實登入測試。
 - `npm run build` 與 `build:cloudflare` 都使用根目錄 base href，供 Wrangler 靜態資產設定使用。
 - `npm run ci:cloudflare` 依序檢查 Worker 型別、執行 API 測試並建置 Angular；Cloudflare Builds 會執行這個指令，成功後才部署 Worker。
+
+## 每月定期收支
+
+- 從「設定 → 定期收支」或總覽的「定期收支」管理規則。新增支出或收入的「重複」預設為「不重複」。啟用每月規則後預設手動確認。左上角鈴鐺會列出所有月份、兩種收支的待確認項目。
+- 固定金額與分期付款可選自動記帳，浮動金額可以不填預估值，必須逐筆輸入或確認金額。每月以首次記帳日為基準，若當月沒有該日就用月底。分期支出總額以整元計算，餘數併入最後一期。建立時若首次日期在過去，今天以前的款項一律列入待確認。
+- 部署前先記下目標 D1 的 Time Travel 還原點，核對只有預期的 migration，再套用 `0004_recurring.sql`。既有帳本不會自動建立規則。回退 Worker 時保留新增的資料表與已確認交易。
+- 網站 Worker 的 `5 16 * * *` 以 UTC 執行，對應每天台灣時間 00:05。排程先檢查所有到期規則，成功才覆寫 `recurring_job_status` 的單一時間紀錄。可用 `SELECT scheduled_at_ms, completed_at_ms FROM recurring_job_status` 檢查，手動補記不會更新此紀錄。尚無紀錄表示未觀察到成功執行。
+- 本機測試可在 `dev:api:local` 的 Wrangler 指令加入 `--test-scheduled`，再請求 `http://127.0.0.1:8787/__scheduled?cron=5+16+*+*+*`。只使用隔離的本機測試 D1。正式環境沒有手動觸發全站排程的 HTTP 端點。
 
 ## Cloudflare 測試環境
 

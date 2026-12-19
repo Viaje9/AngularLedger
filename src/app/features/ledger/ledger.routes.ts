@@ -1,3 +1,4 @@
+import { pendingResolver } from '@src/app/recurring/schedule';
 import { Routes } from '@angular/router';
 import { LedgerComponent } from './ledger.component';
 import { AddExpenseComponent } from './add-expense/add-expense.component';
@@ -47,11 +48,13 @@ export const LEDGER_ROUTES: Routes = [
       {
         path: 'addExpense',
         component: AddExpenseComponent,
+        resolve: { pending: pendingResolver },
       },
       {
         path: 'addIncome',
         component: AddIncomeComponent,
         resolve: {
+          pending: pendingResolver,
           tagListGroup: AddIncomeTagListGroupResolver,
           data: AddIncomeInitDataResolver
         }

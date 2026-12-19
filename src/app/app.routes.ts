@@ -10,6 +10,14 @@ export const routes: Routes = [
     canActivateChild: [secureInnerPageGuard],
     children: [
       {
+        path: 'pending',
+        loadComponent: () => import('./recurring/pending').then(m => m.PendingList)
+      },
+      {
+        path: 'recurring',
+        loadComponent: () => import('./recurring/list').then(m => m.RecurringList)
+      },
+      {
         path: '',
         loadChildren: () => import('./features/ledger/ledger.routes').then(m => m.LEDGER_ROUTES)
       },

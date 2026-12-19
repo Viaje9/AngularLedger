@@ -4,8 +4,13 @@
       <!-- Top bar -->
       <div class="p-4 text-white bg-red-600">
         <div class="flex justify-between items-center">
-          <div class="w-1/5 text-2xl">
-            {{ calculateDiffRangeDay() || "" }}
+          <div class="w-1/5">
+            <button routerLink="/pending" [queryParams]="{from:'expense'}" class="relative w-10 h-10 text-xl" aria-label="待確認收支">
+              <i class="fas fa-bell"></i>
+              @if (schedule.outstanding.length; as count) {
+                <span class="absolute top-0 -right-1 px-1.5 rounded-full text-xs font-bold bg-white text-gray-800">{{ count }}</span>
+              }
+            </button>
           </div>
           <div
             class="flex items-center justify-center w-3/5"
@@ -51,6 +56,22 @@
       (swipeLeft)="onSwipeLeft()"
       (swipeRight)="onSwipeRight()"
     >
+      <div class="flex justify-between items-center text-white text-sm">
+        <span>@if (showBudget && calculateDiffRangeDay(); as days) { 週期剩餘 {{ days }} 天 }</span>
+        <button routerLink="/recurring" [queryParams]="{date: currentDate | date:'yyyy-MM-dd'}" class="py-1">
+          <i class="fas fa-redo mr-1"></i> 定期收支 &gt;
+        </button>
+      </div>
+      @if (schedule.error) {
+        <button class="p-2 text-white underline" (click)="refreshSchedule()">{{ schedule.error }}</button>
+      }
+      @for (p of schedule.pending(currentDate,'expense'); track p.id) {
+        <button class="w-full p-2 bg-red-100 text-red-900 flex gap-2 justify-between items-center"
+          routerLink="/addExpense" [queryParams]="{date:p.due,confirm:p.id}">
+          <span class="truncate"><i class="fas fa-clock w-5 mr-1"></i>{{ p.name }} · 待確認</span>
+          <span class="whitespace-nowrap">{{ p.value ? (p.mode==='浮動金額'?'約 $ ':'$ ') + (p.value | number) : '未填金額' }} &gt;</span>
+        </button>
+      }
       @for (item of ledgerItems; track item.id) {
       <div
         class="bg-white p-2 flex justify-between items-center"

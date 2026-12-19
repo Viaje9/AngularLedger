@@ -1,0 +1,122 @@
+<div class="min-h-dvh bg-gray-800 text-white flex flex-col">
+  <div class="sticky top-0 bg-gray-800 z-10">
+    <div class="flex items-center justify-between px-4 py-3">
+      <button
+        class="w-20 text-left py-2"
+        aria-label="返回總覽"
+        [routerLink]="params['from'] === 'income' ? '/incomeOverview' : '/expenseOverview'"
+      >
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <h1 class="text-lg font-semibold">待確認收支</h1>
+      <button
+        class="w-20 py-2 text-right disabled:opacity-40"
+        [disabled]="busy || !canBatch"
+        (click)="batch ? reset() : (batch = true)"
+      >
+        {{ batch ? '取消' : '批次確認' }}
+      </button>
+    </div>
+    <div class="flex border-b border-gray-600">
+      @for (f of filters; track f.key) {
+        <button
+          class="flex-1 py-3 text-gray-300 border-b-2 border-transparent"
+          [class.!border-white]="filter === f.key"
+          [class.!text-white]="filter === f.key"
+          [disabled]="busy"
+          [attr.aria-pressed]="filter === f.key"
+          (click)="reset(f.key)"
+        >
+          {{ f.label }} ({{ matching(f.key).length }})
+        </button>
+      }
+    </div>
+    @if (batch) {
+      <p class="px-4 py-3 bg-gray-600 text-sm">可勾選固定金額與分期。浮動金額請逐筆確認。</p>
+    }
+    @if (message) {
+      <p role="status" class="p-3 text-center bg-gray-600">{{ message }}</p>
+    }
+  </div>
+  <div class="flex-1">
+    @if (db.loading) {
+      <p role="status" class="text-center py-12">載入中…</p>
+    } @else if (db.error) {
+      <button class="p-4 underline" (click)="db.load()">{{ db.error }}</button>
+    } @else {
+      @for (group of groups; track group.date) {
+        <h2 class="flex items-center justify-between px-4 pt-5 pb-2 text-sm text-gray-300">
+          <span>{{ group.date.replaceAll('-', '/') }}</span>
+          @if (group.date === db.today) {
+            <span>今天</span>
+          } @else {
+            <span class="text-yellow-300">逾期</span>
+          }
+        </h2>
+        <div class="space-y-2">
+          @for (p of group.items; track p.id) {
+            <button
+              class="flex items-center w-full gap-3 text-left px-4 py-3 bg-gray-700 disabled:opacity-50"
+              [routerLink]="batch ? null : p.kind === 'expense' ? '/addExpense' : '/addIncome'"
+              [queryParams]="{
+                date: p.due,
+                confirm: p.id,
+                inbox: filter,
+                from: params['from'],
+              }"
+              [disabled]="busy || (batch && (p.mode === '浮動金額' || p.archived))"
+              [attr.aria-pressed]="batch ? selected.has(p.id) : null"
+              (click)="batch && toggle(p.id)"
+            >
+              @if (batch) {
+                <i
+                  class="text-xl w-5"
+                  [ngClass]="selected.has(p.id) ? 'fas fa-check-square text-green-300' : 'far fa-square'"
+                ></i>
+              }
+              <i class="w-5 text-center" [ngClass]="p.iconName"></i>
+              <div class="flex-1 min-w-0">
+                <div class="break-words">{{ p.name }}</div>
+                @if (p.archived) {
+                  <p class="text-sm text-yellow-300">請改選分類</p>
+                }
+                <div class="text-gray-300 text-sm mt-1">
+                  {{ p.terms ? '分期 · 第 ' + p.period + '/' + p.terms + ' 期' : p.mode }}
+                </div>
+              </div>
+              <div class="text-right">
+                <div [ngClass]="p.kind === 'expense' ? 'text-red-300' : 'text-green-300'">
+                  {{ p.value ? (p.kind === 'expense' ? '−' : '+') + ' $ ' + (p.value | number) : '—' }}
+                </div>
+                <div class="text-sm text-gray-300 mt-1">
+                  {{ p.kind === 'expense' ? '支出' : '收入'
+                  }}{{ p.mode === '浮動金額' ? (p.value ? ' · 預估' : ' · 未填金額') : '' }}
+                </div>
+              </div>
+              @if (!batch) {
+                <i class="fas fa-chevron-right text-xs text-gray-400"></i>
+              }
+            </button>
+          }
+        </div>
+      } @empty {
+        <div class="text-center py-16 text-gray-300">
+          <i class="far fa-check-circle text-4xl mb-4"></i>
+          <p>目前沒有待確認的{{ filter === 'all' ? '收支' : filter === 'income' ? '收入' : '支出' }}</p>
+        </div>
+      }
+    }
+    <div class="flex justify-end px-4 py-5 text-sm text-gray-300">
+      <button routerLink="/recurring">管理定期收支 &gt;</button>
+    </div>
+  </div>
+  @if (batch) {
+    <button
+      class="sticky bottom-0 bg-green-700 disabled:bg-gray-600 py-5 w-full text-lg font-semibold"
+      [disabled]="!selected.size || busy"
+      (click)="confirm()"
+    >
+      確認記帳（{{ selected.size }} 筆）
+    </button>
+  }
+</div>

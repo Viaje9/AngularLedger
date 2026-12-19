@@ -1,3 +1,4 @@
+import { Schedule } from '@src/app/recurring/schedule';
 import { Component, type OnInit } from '@angular/core';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -24,6 +25,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
     styleUrl: './expense-overview.component.css'
 })
 export class ExpenseOverviewComponent implements OnInit {
+  readonly schedule = new Schedule();
 
   currentDate = new Date()
 
@@ -55,7 +57,15 @@ export class ExpenseOverviewComponent implements OnInit {
     this.currentDate.setHours(0, 0, 0, 0);
   }
 
+  async refreshSchedule() {
+    if (await this.schedule.load()) {
+      this.getExpenseList();
+      this.countBudget();
+    }
+  }
+
   async ngOnInit() {
+    void this.refreshSchedule();
     this.getExpenseList()
     try {
       const budget = await this.preferences.getBudget()

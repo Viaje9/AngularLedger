@@ -1,3 +1,4 @@
+import { Schedule } from '@src/app/recurring/schedule';
 import { Component, type OnInit } from '@angular/core';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { TransactionType } from '@src/app/core/models/transaction-type.model';
@@ -26,6 +27,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
     styleUrl: './income-overview.component.css'
 })
 export class IncomeOverviewComponent implements OnInit {
+  readonly schedule = new Schedule();
 
   get TransactionTypeEnum() {
     return TransactionTypeEnum
@@ -60,7 +62,14 @@ export class IncomeOverviewComponent implements OnInit {
 
   }
 
+  async refreshSchedule() {
+    if (await this.schedule.load()) {
+      this.getIncomeList();
+    }
+  }
+
   async ngOnInit() {
+    void this.refreshSchedule();
     this.getIncomeList()
     try {
       this.showBudget = (await this.preferences.getBudget())?.showBudget ?? false

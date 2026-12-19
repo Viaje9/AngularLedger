@@ -160,6 +160,80 @@ export type SavedDescriptionsImportResponse = {
     alreadyPresent: number;
 };
 
+export type RecurringCreate = {
+    requestId: string;
+    name: string;
+    tagId: Id;
+    amountMinor: AmountMinor;
+    auto: boolean;
+    kind: EntryKind;
+    mode: 'fixed' | 'variable' | 'installment';
+    start: string;
+    terms: number;
+};
+
+export type RecurringPlanId = {
+    id: string;
+};
+
+export type RecurringChange = {
+    name: string;
+    tagId: Id;
+    amountMinor: AmountMinor;
+    auto: boolean;
+    active: boolean;
+    revision: number;
+};
+
+export type RecurringPlan = {
+    id: string;
+    name: string;
+    tagId: Id;
+    amountMinor: AmountMinor;
+    auto: boolean;
+    kind: EntryKind;
+    mode: 'fixed' | 'variable' | 'installment';
+    start: string;
+    terms: number;
+    active: boolean;
+    revision: number;
+    archived: boolean;
+    next: string | null;
+};
+
+export type RecurringItem = {
+    id: Id;
+    planId: string;
+    kind: EntryKind;
+    name: string;
+    tagId: Id;
+    amountMinor: AmountMinor;
+    auto: boolean;
+    iconName: string;
+    archived: boolean;
+    due: string;
+    period: number;
+    status: 'pending' | 'posted' | 'skipped' | 'deleted' | 'forecast';
+};
+
+export type RecurringView = {
+    today: string;
+    needsSync: boolean;
+    plans: Array<RecurringPlan>;
+    items: Array<RecurringItem>;
+};
+
+export type RecurringDecision = {
+    ids: Array<string>;
+    action: 'confirm' | 'skip' | 'restore';
+    amountMinor?: AmountMinor;
+    tagId?: Id;
+};
+
+export type RecurringSync = {
+    [key: string]: never;
+};
+
 export type ErrorCode = 'INVALID_INPUT' | 'INVALID_CURSOR' | 'UNAUTHENTICATED' | 'ACCOUNT_NOT_LINKED' | 'NOT_FOUND' | 'TAG_ORDER_CONFLICT' | 'DUPLICATE_RESOURCE' | 'PAYLOAD_TOO_LARGE' | 'UNSUPPORTED_MEDIA_TYPE' | 'INTERNAL_ERROR';
 
 export type ErrorResponse = {
@@ -1108,3 +1182,259 @@ export type DeleteSavedDescriptionResponses = {
 };
 
 export type DeleteSavedDescriptionResponse = DeleteSavedDescriptionResponses[keyof DeleteSavedDescriptionResponses];
+
+export type GetRecurringData = {
+    body?: never;
+    path?: never;
+    query?: {
+        month?: string;
+    };
+    url: '/api/v1/recurring';
+};
+
+export type GetRecurringErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type GetRecurringError = GetRecurringErrors[keyof GetRecurringErrors];
+
+export type GetRecurringResponses = {
+    /**
+     * 成功
+     */
+    200: RecurringView;
+};
+
+export type GetRecurringResponse = GetRecurringResponses[keyof GetRecurringResponses];
+
+export type CreateRecurringPlanData = {
+    body: RecurringCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/recurring/plans';
+};
+
+export type CreateRecurringPlanErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type CreateRecurringPlanError = CreateRecurringPlanErrors[keyof CreateRecurringPlanErrors];
+
+export type CreateRecurringPlanResponses = {
+    /**
+     * 成功
+     */
+    201: RecurringPlanId;
+};
+
+export type CreateRecurringPlanResponse = CreateRecurringPlanResponses[keyof CreateRecurringPlanResponses];
+
+export type ChangeRecurringPlanData = {
+    body: RecurringChange;
+    path: {
+        /**
+         * 不透明 ID，呼叫端須做 URL 編碼。
+         */
+        id: Id;
+    };
+    query?: never;
+    url: '/api/v1/recurring/plans/{id}';
+};
+
+export type ChangeRecurringPlanErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type ChangeRecurringPlanError = ChangeRecurringPlanErrors[keyof ChangeRecurringPlanErrors];
+
+export type ChangeRecurringPlanResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type ChangeRecurringPlanResponse = ChangeRecurringPlanResponses[keyof ChangeRecurringPlanResponses];
+
+export type DecideRecurringData = {
+    body: RecurringDecision;
+    path?: never;
+    query?: never;
+    url: '/api/v1/recurring/decisions';
+};
+
+export type DecideRecurringErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type DecideRecurringError = DecideRecurringErrors[keyof DecideRecurringErrors];
+
+export type DecideRecurringResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type DecideRecurringResponse = DecideRecurringResponses[keyof DecideRecurringResponses];
+
+export type SyncRecurringData = {
+    body: RecurringSync;
+    path?: never;
+    query?: never;
+    url: '/api/v1/recurring/sync';
+};
+
+export type SyncRecurringErrors = {
+    /**
+     * INVALID_INPUT 或 INVALID_CURSOR
+     */
+    400: ErrorResponse;
+    /**
+     * UNAUTHENTICATED；Access 也可能在請求到達 Worker 前導向登入頁。
+     */
+    401: ErrorResponse;
+    /**
+     * ACCOUNT_NOT_LINKED
+     */
+    403: ErrorResponse;
+    /**
+     * NOT_FOUND；資源不存在或不屬於目前帳本。
+     */
+    404: ErrorResponse;
+    /**
+     * TAG_ORDER_CONFLICT 或 DUPLICATE_RESOURCE
+     */
+    409: ErrorResponse;
+    /**
+     * PAYLOAD_TOO_LARGE
+     */
+    413: ErrorResponse;
+    /**
+     * UNSUPPORTED_MEDIA_TYPE
+     */
+    415: ErrorResponse;
+    /**
+     * INTERNAL_ERROR；不包含堆疊或資料庫細節。
+     */
+    500: ErrorResponse;
+};
+
+export type SyncRecurringError = SyncRecurringErrors[keyof SyncRecurringErrors];
+
+export type SyncRecurringResponses = {
+    /**
+     * 成功
+     */
+    204: void;
+};
+
+export type SyncRecurringResponse = SyncRecurringResponses[keyof SyncRecurringResponses];

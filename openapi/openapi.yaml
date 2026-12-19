@@ -19,6 +19,7 @@ tags:
   - name: Entries
   - name: Budget
   - name: SavedDescriptions
+  - name: Recurring
 paths:
   /api/v1/me:
     get:
@@ -514,6 +515,129 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+  /api/v1/recurring:
+    get:
+      operationId: getRecurring
+      tags: [Recurring]
+      summary: 取得每月規則、當月明細與所有尚待確認的項目
+      parameters:
+        - name: month
+          in: query
+          schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[012])$' }
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecurringView' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/recurring/plans:
+    post:
+      operationId: createRecurringPlan
+      tags: [Recurring]
+      summary: 新增每月規則，同一請求重送使用相同 requestId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringCreate' }
+      responses:
+        '201':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecurringPlanId' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/recurring/plans/{id}:
+    patch:
+      operationId: changeRecurringPlan
+      tags: [Recurring]
+      summary: 修改後續規則或暫停與恢復，不改動已產生的項目
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringChange' }
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/recurring/decisions:
+    post:
+      operationId: decideRecurring
+      tags: [Recurring]
+      summary: 逐筆確認實際金額、批次確認固定款項、略過或恢復
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringDecision' }
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/recurring/sync:
+    post:
+      operationId: syncRecurring
+      tags: [Recurring]
+      summary: 補齊目前帳本截至台灣今日到期的項目
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringSync' }
+      responses:
+        '204':
+          description: 成功
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountNotLinked' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
 components:
   securitySchemes:
     accessCookie:
@@ -774,6 +898,93 @@ components:
       properties:
         added: { type: integer, minimum: 0 }
         alreadyPresent: { type: integer, minimum: 0 }
+    RecurringCreate:
+      type: object
+      additionalProperties: false
+      required: [requestId, name, tagId, amountMinor, auto, kind, mode, start, terms]
+      properties:
+        requestId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        tagId: { $ref: '#/components/schemas/Id' }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        auto: { type: boolean }
+        kind: { $ref: '#/components/schemas/EntryKind' }
+        mode: { type: string, enum: [fixed, variable, installment] }
+        start: { type: string, format: date }
+        terms: { type: integer, minimum: 0, maximum: 120 }
+    RecurringPlanId:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    RecurringChange:
+      type: object
+      additionalProperties: false
+      required: [name, tagId, amountMinor, auto, active, revision]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        tagId: { $ref: '#/components/schemas/Id' }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        auto: { type: boolean }
+        active: { type: boolean }
+        revision: { type: integer, minimum: 1 }
+    RecurringPlan:
+      type: object
+      additionalProperties: false
+      required: [id, name, tagId, amountMinor, auto, kind, mode, start, terms, active, revision, archived, next]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        tagId: { $ref: '#/components/schemas/Id' }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        auto: { type: boolean }
+        kind: { $ref: '#/components/schemas/EntryKind' }
+        mode: { type: string, enum: [fixed, variable, installment] }
+        start: { type: string, format: date }
+        terms: { type: integer, minimum: 0, maximum: 120 }
+        active: { type: boolean }
+        revision: { type: integer, minimum: 1 }
+        archived: { type: boolean }
+        next: { type: [string, 'null'], format: date }
+    RecurringItem:
+      type: object
+      additionalProperties: false
+      required: [id, planId, kind, name, tagId, amountMinor, auto, iconName, archived, due, period, status]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        planId: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/EntryKind' }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        tagId: { $ref: '#/components/schemas/Id' }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        auto: { type: boolean }
+        iconName: { type: string }
+        archived: { type: boolean }
+        due: { type: string, format: date }
+        period: { type: integer, minimum: 1 }
+        status: { type: string, enum: [pending, posted, skipped, deleted, forecast] }
+    RecurringView:
+      type: object
+      additionalProperties: false
+      required: [today, needsSync, plans, items]
+      properties:
+        today: { type: string, format: date }
+        needsSync: { type: boolean }
+        plans: { type: array, items: { $ref: '#/components/schemas/RecurringPlan' } }
+        items: { type: array, items: { $ref: '#/components/schemas/RecurringItem' } }
+    RecurringDecision:
+      type: object
+      additionalProperties: false
+      required: [ids, action]
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+        action: { type: string, enum: [confirm, skip, restore] }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        tagId: { $ref: '#/components/schemas/Id' }
+    RecurringSync:
+      type: object
+      additionalProperties: false
     ErrorCode:
       type: string
       enum:

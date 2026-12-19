@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { accessSubject, isLocalDevRequest } from './auth';
 import { ApiError, type AppEnv } from './common';
+import { recurring } from './recurring';
+import { runDue, taipeiDate } from './monthly';
 import { tags } from './tags';
 import { entries } from './entries';
 import { settings } from './settings';
@@ -38,6 +40,7 @@ export function createApp(resolveSubject: typeof accessSubject = accessSubject) 
   app.route('/api/v1', tags);
   app.route('/api/v1', entries);
   app.route('/api/v1', settings);
+  app.route('/api/v1', recurring);
 
   app.notFound((c) => {
     c.header('Cache-Control', 'no-store');
@@ -55,4 +58,16 @@ export function createApp(resolveSubject: typeof accessSubject = accessSubject) 
   return app;
 }
 
-export default createApp();
+const app = createApp();
+export default {
+  fetch: app.fetch,
+  async scheduled(controller: ScheduledController, env: AppEnv['Bindings']) {
+    const date = taipeiDate(controller.scheduledTime);
+    await runDue(env.DB, date);
+    await env.DB.prepare(`INSERT INTO recurring_job_status(id, scheduled_at_ms, completed_at_ms)
+      VALUES(1, ?, ?) ON CONFLICT(id) DO UPDATE SET
+        scheduled_at_ms=excluded.scheduled_at_ms, completed_at_ms=excluded.completed_at_ms
+      WHERE excluded.scheduled_at_ms>recurring_job_status.scheduled_at_ms`)
+      .bind(controller.scheduledTime, Date.now()).run();
+  },
+};
