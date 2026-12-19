@@ -1,20 +1,17 @@
 import { Schedule } from '@src/app/recurring/schedule';
-import { Component, type OnInit } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import dayjs from 'dayjs';
-import { take } from 'rxjs';
+import dayjs from 'dayjs/esm';
 import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { isValidDate } from '@src/app/utils/validator';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
 
 
-@UntilDestroy()
 @Component({
     selector: 'app-expense-overview',
     imports: [
@@ -22,6 +19,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
         AngularMaterialDatepickerModule,
     ],
     templateUrl: './expense-overview.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './expense-overview.component.css'
 })
 export class ExpenseOverviewComponent implements OnInit {

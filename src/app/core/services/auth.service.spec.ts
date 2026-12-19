@@ -1,6 +1,7 @@
+import { expectRequest } from '@src/app/testing/expect-request';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { client } from '../../api/generated/client.gen';
 import { authFailureInterceptor } from '../interceptors/auth-failure.interceptor';
 import { AuthService } from './auth.service';
@@ -25,30 +26,21 @@ describe('AuthService 導覽登入狀態', () => {
 
   afterEach(() => http.verify());
 
-  it('同時的檢查共用一次請求，成功後換頁不再請求 /me', fakeAsync(() => {
-    let first: boolean | undefined;
-    let second: boolean | undefined;
-    auth.isSignedIn().then(value => first = value);
-    auth.isSignedIn().then(value => second = value);
-    flushMicrotasks();
-
-    http.expectOne('/api/v1/me').flush({ account: { id: 'account-1' } });
-    flushMicrotasks();
-    expect(first).toBeTrue();
-    expect(second).toBeTrue();
+  it('同時的檢查共用一次請求，成功後換頁不再請求 /me', async () => {
+    const first = auth.isSignedIn();
+    const second = auth.isSignedIn();
+    (await expectRequest(http, '/api/v1/me')).flush({ account: { id: 'account-1' } });
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
     expect(auth.accountId).toBe('account-1');
-
-    auth.isSignedIn().then(value => first = value);
-    flushMicrotasks();
-    expect(first).toBeTrue();
+    expect(await auth.isSignedIn()).toBe(true);
     http.expectNone('/api/v1/me');
-  }));
+  });
 
-  it('API 回 401 後清掉狀態，下次檢查重新請求 /me', fakeAsync(() => {
-    auth.isSignedIn();
-    flushMicrotasks();
-    http.expectOne('/api/v1/me').flush({ account: { id: 'account-1' } });
-    flushMicrotasks();
+  it('API 回 401 後清掉狀態，下次檢查重新請求 /me', async () => {
+    const first = auth.isSignedIn();
+    (await expectRequest(http, '/api/v1/me')).flush({ account: { id: 'account-1' } });
+    await first;
 
     httpClient.get('/api/v1/tags').subscribe({ error: () => undefined });
     http.expectOne('/api/v1/tags').flush(
@@ -57,23 +49,19 @@ describe('AuthService 導覽登入狀態', () => {
     );
     expect(auth.accountId).toBeNull();
 
-    auth.isSignedIn();
-    flushMicrotasks();
-    http.expectOne('/api/v1/me').flush({ account: { id: 'account-2' } });
-    flushMicrotasks();
+    const second = auth.isSignedIn();
+    (await expectRequest(http, '/api/v1/me')).flush({ account: { id: 'account-2' } });
+    await second;
     expect(auth.accountId).toBe('account-2');
-  }));
+  });
 
-  it('失效前尚未完成的 /me 不能恢復舊身分', fakeAsync(() => {
-    let signedIn: boolean | undefined;
-    auth.isSignedIn().then(value => signedIn = value);
-    flushMicrotasks();
-    const pending = http.expectOne('/api/v1/me');
+  it('失效前尚未完成的 /me 不能恢復舊身分', async () => {
+    const signedIn = auth.isSignedIn();
+    const pending = await expectRequest(http, '/api/v1/me');
 
     auth.invalidate();
     pending.flush({ account: { id: 'old-account' } });
-    flushMicrotasks();
-    expect(signedIn).toBeFalse();
+    expect(await signedIn).toBe(false);
     expect(auth.accountId).toBeNull();
-  }));
+  });
 });

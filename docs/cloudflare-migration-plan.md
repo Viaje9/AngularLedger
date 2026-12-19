@@ -13,7 +13,7 @@
 已決定採用 **OpenAPI + Hey API + Hono**，依下列順序實作：
 
 1. 將 [Worker API 契約草案](worker-api-contract.md)寫成 `openapi/openapi.yaml`，以 OpenAPI 規格作為前後端共同的 API 契約。
-2. 使用 **Hey API** 從規格產生 Angular 要用的 TypeScript 型別與 API client；產生的檔案不手動修改。已升級至 Angular 19／TypeScript 5.8 並通過產生碼的正式建置。
+2. 使用 **Hey API** 從規格產生 Angular 要用的 TypeScript 型別與 API client。產生的檔案不手動修改，透過 Angular 22 與 TypeScript 6.0 的正式建置驗證。
 3. 使用 **Hono** 在 Cloudflare Worker 實作 `/api/v1/*` 路由、輸入驗證與錯誤回應，並接上 Access 身分驗證和 D1。實作及契約測試須對照 OpenAPI 規格。
 
 Hey API 負責產生呼叫端程式碼，不會替 Worker 實作資料庫操作或登入驗證。

@@ -1,11 +1,11 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
-import { Component, ElementRef, type AfterViewInit, type OnDestroy, type OnInit, viewChild } from '@angular/core';
+import { Component, ElementRef, type AfterViewInit, type OnDestroy, type OnInit, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { isValidDate } from '@src/app/utils/validator';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 import { AddExpenseDraftService } from './add-expense-draft.service';
 
 interface DescriptionOption {
@@ -17,6 +17,7 @@ interface DescriptionOption {
   selector: 'app-add-expense-remark',
   imports: [SharedModule, ScrollingModule],
   templateUrl: './add-expense-remark.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './add-expense-remark.component.css',
 })
 export class AddExpenseRemarkComponent implements OnInit, AfterViewInit, OnDestroy {

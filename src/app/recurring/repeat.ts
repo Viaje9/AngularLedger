@@ -1,4 +1,4 @@
-import { Component, inject, Input } from '@angular/core';
+import { Component, inject, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SharedModule } from '../shared/shared.module';
 import { createRecurringPlan, decideRecurring } from '../api/generated';
@@ -126,6 +126,7 @@ export class RepeatDraft {
 @Component({
   selector: 'app-repeat',
   imports: [SharedModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './repeat.html',
 })
 export class RepeatComponent {

@@ -1,20 +1,16 @@
-import { CommonModule } from '@angular/common';
-import { Component, type OnInit } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
 import { SharedModule } from '@src/app/shared/shared.module';
-import { take } from 'rxjs';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { isValidDate } from '@src/app/utils/validator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
-@UntilDestroy()
 @Component({
     selector: 'app-search-ledger',
     imports: [
@@ -22,6 +18,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
         AngularMaterialDatepickerModule,
     ],
     templateUrl: './search-ledger.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './search-ledger.component.scss'
 })
 export class SearchLedgerComponent implements OnInit {

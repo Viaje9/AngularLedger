@@ -1,6 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 import { SharedModule } from '../shared/shared.module';
 import { Schedule, minorUnits, modes } from './schedule';
 import { LedgerService } from '../core/services/ledger.service';
@@ -9,6 +9,7 @@ import { changeRecurringPlan, decideRecurring, type RecurringPlan } from '../api
 
 @Component({
   imports: [SharedModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './list.html',
 })
 export class RecurringList {

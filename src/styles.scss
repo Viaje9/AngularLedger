@@ -29,27 +29,16 @@ $angular-ledger-theme: mat.m2-define-light-theme((
   )
 ));
 
-// Include theme styles for core and each component used in your app.
-// Alternatively, you can import and @include the theme mixins for each component
-// that you are using.
-@include mat.all-component-themes($angular-ledger-theme);
-
-/* You can add global styles to this file, and also import other style files */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer utilities {
-  /* Hide scrollbar for Chrome, Safari and Opera */
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  /* Hide scrollbar for IE, Edge and Firefox */
-  .no-scrollbar {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
-  }
-}
+// Keep the global theme limited to Material controls used in the ledger.
+@include mat.core-theme($angular-ledger-theme);
+@include mat.form-field-theme($angular-ledger-theme);
+@include mat.input-theme($angular-ledger-theme);
+@include mat.datepicker-theme($angular-ledger-theme);
+@include mat.button-theme($angular-ledger-theme);
+@include mat.icon-button-theme($angular-ledger-theme);
+@include mat.dialog-theme($angular-ledger-theme);
+@include mat.snack-bar-theme($angular-ledger-theme);
+@include mat.bottom-sheet-theme($angular-ledger-theme);
 
 * {
   user-select: none;

@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { Component, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
 import { SharedModule } from '@src/app/shared/shared.module';
@@ -7,6 +7,7 @@ import { SharedModule } from '@src/app/shared/shared.module';
   selector: 'app-budget',
   imports: [SharedModule],
   templateUrl: './budget.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './budget.component.css'
 })
 export class BudgetComponent implements OnInit {

@@ -48,7 +48,7 @@ npm run dev:local
 npm run dev:mcp:local
 ```
 
-現有 dev:local 會套用三份 migration；網站 API 在 `127.0.0.1:8787`，MCP 在 `127.0.0.1:8788/mcp`，共用 `.wrangler/local`。本機 OAuth client 為 `ledger-local`，callback 為 `http://127.0.0.1:9999/callback`，只供本機測試；自行啟動 callback listener 或在 MCP Inspector 使用相符 callback。這些 HTTP 與本機身分設定不能部署到遠端。
+`npm run dev:local` 會套用專案現有的 migration。網站 API 在 `127.0.0.1:8787`，MCP 在 `127.0.0.1:8788/mcp`，共用 `.wrangler/local`。本機 OAuth client 為 `ledger-local`，callback 為 `http://127.0.0.1:9999/callback`，只供本機測試；自行啟動 callback listener 或在 MCP Inspector 使用相符 callback。這些 HTTP 與本機身分設定不能部署到遠端。
 
 本次額外 smoke test 使用 `/tmp/angular-ledger-mcp-smoke` 的獨立假帳本與 8797／8798 連接埠，沒有讀取既有本機或遠端私人記帳資料。
 

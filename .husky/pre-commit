@@ -1,2 +1,2 @@
 node pre-script/update-version.js
-git add .
+git add -- src/app/core/constants/version.ts

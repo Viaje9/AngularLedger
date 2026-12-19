@@ -9,7 +9,7 @@ export const EditExpenseInitDataResolver: ResolveFn<EditExpenseInitData | void> 
     const ledgerService = inject(LedgerService)
     const router = inject(Router)
 
-    const docId = router?.getCurrentNavigation()?.extras.state?.['docId'] || route.queryParamMap.get('id') || ''
+    const docId = router?.currentNavigation()?.extras.state?.['docId'] || route.queryParamMap.get('id') || ''
     return ledgerService.getExpenseInfo(docId).then(result => {
         return {
           docId: docId,

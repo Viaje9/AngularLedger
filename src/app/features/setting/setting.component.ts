@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { version } from '@src/app/core/constants/version';
 import { AuthService } from '@src/app/core/services/auth.service';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
@@ -9,6 +9,7 @@ import { SharedModule } from '../../shared/shared.module';
   selector: 'app-setting',
   imports: [SharedModule],
   templateUrl: './setting.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './setting.component.css'
 })
 export class SettingComponent {

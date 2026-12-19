@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SharedModule } from '../shared/shared.module';
 import { Schedule, type Occurrence } from './schedule';
@@ -6,6 +6,7 @@ import { decideRecurring } from '../api/generated';
 
 @Component({
   imports: [SharedModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pending.html',
 })
 export class PendingList {

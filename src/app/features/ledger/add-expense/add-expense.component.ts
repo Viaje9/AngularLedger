@@ -1,12 +1,12 @@
 import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
-import { Component, type OnInit, type OnDestroy, ElementRef, viewChild } from '@angular/core';
+import { Component, type OnInit, type OnDestroy, ElementRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { SharedModule } from '@src/app/shared/shared.module';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 import { isValidDate } from '@src/app/utils/validator';
 import { AddExpenseDraftService } from './add-expense-draft.service';
 import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
@@ -17,6 +17,7 @@ import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
         SharedModule, RepeatComponent,
     ],
     templateUrl: './add-expense.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './add-expense.component.css'
 })
 export class AddExpenseComponent implements OnInit, OnDestroy {

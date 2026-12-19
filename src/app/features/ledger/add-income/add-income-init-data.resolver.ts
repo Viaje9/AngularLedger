@@ -3,16 +3,16 @@ import { ActivatedRouteSnapshot, ResolveFn, Router, RouterStateSnapshot } from '
 import { AddIncomeInitDataType, StatusEnum, StatusType } from './add-income.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 
 export const AddIncomeInitDataResolver: ResolveFn<AddIncomeInitDataType> =
   (route) => {
     const ledgerService = inject(LedgerService)
     const router = inject(Router)
-    const incomeStatus = (route.queryParamMap.has('id') ? StatusEnum.Edit : router?.getCurrentNavigation()?.extras.state?.['incomeStatus'] || (route.queryParamMap.has('date') ? StatusEnum.Add : undefined)) as StatusType
+    const incomeStatus = (route.queryParamMap.has('id') ? StatusEnum.Edit : router?.currentNavigation()?.extras.state?.['incomeStatus'] || (route.queryParamMap.has('date') ? StatusEnum.Add : undefined)) as StatusType
 
     if (incomeStatus === StatusEnum.Edit) {
-      const docId = route.queryParamMap.get('id') || router?.getCurrentNavigation()?.extras.state?.['docId'] || ''
+      const docId = route.queryParamMap.get('id') || router?.currentNavigation()?.extras.state?.['docId'] || ''
       return ledgerService.getIncomeInfo(docId).then(result => {
           return {
             incomeStatus: incomeStatus,
@@ -27,7 +27,7 @@ export const AddIncomeInitDataResolver: ResolveFn<AddIncomeInitDataType> =
         return
       })
     } else if (incomeStatus === StatusEnum.Add) {
-      const date = router?.getCurrentNavigation()?.extras.state?.['date'] || route.queryParamMap.get('date')
+      const date = router?.currentNavigation()?.extras.state?.['date'] || route.queryParamMap.get('date')
       if (date) {
         return {
           incomeStatus: incomeStatus,

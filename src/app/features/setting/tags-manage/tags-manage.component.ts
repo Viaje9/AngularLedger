@@ -1,17 +1,15 @@
-import { Component, type OnInit } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { LoaderService } from '@src/app/core/services/loader.service';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 import { TransactionType } from '@src/app/core/models/transaction-type.model';
 import { Observable, Subject, takeUntil } from 'rxjs';
 import { AddTagStatusEnum } from '../add-tag/add-tag.model';
 
-@UntilDestroy()
 @Component({
     selector: 'app-tags-manage',
     imports: [
@@ -20,6 +18,7 @@ import { AddTagStatusEnum } from '../add-tag/add-tag.model';
         CdkDrag
     ],
     templateUrl: './tags-manage.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './tags-manage.component.css'
 })
 export class TagsManageComponent implements OnInit {
@@ -44,7 +43,7 @@ export class TagsManageComponent implements OnInit {
     private loaderService: LoaderService,
     private ledgerService: LedgerService
   ) {
-    this.transactionType = this.router?.getCurrentNavigation()?.extras.state?.['transactionType'] || this.TransactionTypeEnum.Expense
+    this.transactionType = this.router?.currentNavigation()?.extras.state?.['transactionType'] || this.TransactionTypeEnum.Expense
     this.onChangeTransactionType(this.transactionType)
   }
 

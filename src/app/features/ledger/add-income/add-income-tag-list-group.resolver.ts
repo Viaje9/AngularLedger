@@ -8,7 +8,7 @@ import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 export const AddIncomeTagListGroupResolver: ResolveFn<TagInfo[][]> =
   (route) => {
     const ledgerService = inject(LedgerService)
-    const docId = route.queryParamMap.get('id') || inject(Router).getCurrentNavigation()?.extras.state?.['docId']
+    const docId = route.queryParamMap.get('id') || inject(Router).currentNavigation()?.extras.state?.['docId']
     return Promise.all([
       ledgerService.getTagList(TransactionTypeEnum.Income),
       docId ? ledgerService.getIncomeInfo(docId) : Promise.resolve(null),

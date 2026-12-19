@@ -1,5 +1,5 @@
 import { RepeatComponent, repeatDraft } from '@src/app/recurring/repeat';
-import { Component, ElementRef, TemplateRef, ViewChild, type OnInit } from '@angular/core';
+import { Component, ElementRef, TemplateRef, ViewChild, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { StatusEnum, StatusType } from '../add-income/add-income.model';
@@ -9,7 +9,7 @@ import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { TransactionTypeEnum } from '@src/app/core/enums/transaction-type.enum';
 import { EditIncomeInitData } from './add-income.model';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 
 @Component({
     selector: 'app-add-income',
@@ -17,6 +17,7 @@ import dayjs from 'dayjs';
         SharedModule, RepeatComponent,
     ],
     templateUrl: './add-income.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './add-income.component.css'
 })
 export class AddIncomeComponent implements OnInit {

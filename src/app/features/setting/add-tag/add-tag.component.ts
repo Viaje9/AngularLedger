@@ -1,15 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, type OnInit } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { LoaderService } from 'src/app/core/services/loader.service';
+import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { LedgerService } from '@src/app/core/services/ledger.service';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { TransactionType } from '@src/app/core/models/transaction-type.model';
 import { AddTagStatus, AddTagStatusEnum } from './add-tag.model';
 
-@UntilDestroy()
 @Component({
     selector: 'app-add-tag',
     imports: [
@@ -18,6 +16,7 @@ import { AddTagStatus, AddTagStatusEnum } from './add-tag.model';
         FormsModule
     ],
     templateUrl: './add-tag.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './add-tag.component.css'
 })
 export class AddTagComponent implements OnInit {

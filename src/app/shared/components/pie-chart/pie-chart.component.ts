@@ -1,5 +1,5 @@
 // pie-chart.component.ts
-import { Component, input, OnInit, effect, output } from '@angular/core';
+import { Component, input, OnInit, effect, output, ChangeDetectionStrategy } from '@angular/core';
 import { PieChartItem } from '@src/app/core/models/pie-chart-item.model';
 import * as d3 from 'd3';
 import { Subject } from 'rxjs';
@@ -8,6 +8,7 @@ import { Subject } from 'rxjs';
   selector: 'app-pie-chart',
   standalone: true,
   templateUrl: './pie-chart.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pie-chart.component.css']
 })
 export class PieChartComponent implements OnInit {
@@ -131,16 +132,8 @@ export class PieChartComponent implements OnInit {
       })
       .style("stroke", "white") // Add border
       .style("stroke-width", 1) // Set border width
-      .attr("class", "slice").transition()
-      .duration(1000)
-      .attrTween("d", function (d) {
-        let _current = d
-        const interpolate = d3.interpolate(_current, d);
-        _current = interpolate(0);
-        return function (t) {
-          return arc(interpolate(t))
-        };
-      })
+      .attr("class", "slice")
+      .attr("d", arc)
 
     slice
       .enter()

@@ -10,8 +10,8 @@ export const AddTagInitDataResolver: ResolveFn<AddTagInitDataType> =
   (route) => {
     const ledgerService = inject(LedgerService)
     const router = inject(Router)
-    const docId = route.queryParamMap.get('id') || router?.getCurrentNavigation()?.extras.state?.['docId']
-    const transactionType = route.queryParamMap.get('kind') || router?.getCurrentNavigation()?.extras.state?.['transactionType']
+    const docId = route.queryParamMap.get('id') || router?.currentNavigation()?.extras.state?.['docId']
+    const transactionType = route.queryParamMap.get('kind') || router?.currentNavigation()?.extras.state?.['transactionType']
     const tagStatus = (docId ? AddTagStatusEnum.Edit : transactionType ? AddTagStatusEnum.Add : undefined) as AddTagStatus
     if (tagStatus === AddTagStatusEnum.Edit) {
       return ledgerService.getTagInfo(docId).then(result => {

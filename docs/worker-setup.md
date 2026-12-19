@@ -5,7 +5,8 @@
 ## 本機指令
 
 ```sh
-npm ci
+nvm use
+sfw npm ci
 npm run dev:local
 ```
 
@@ -14,9 +15,12 @@ npm run dev:local
 - 本機 API 只綁定 `127.0.0.1:8787`，Angular 只綁定 `127.0.0.1:4200`。本機測試登入只在 Worker 收到 loopback HTTP 請求，且啟動指令注入指定測試身分時啟用；部署用的 `wrangler.jsonc` 不含這項設定。
 - 需要分開啟動時，先執行 `npm run db:migrate:local` 和 `npm run db:seed:local`，再在兩個終端執行 `npm run dev:api:local`、`npm run dev:web:local`。
 - `api:generate` 由 OpenAPI 規格重建 `src/app/api/generated/`；不要手動修改產生檔。
-- `api:test` 使用 Node 22 內建 SQLite 與測試身分檢查 Hono 路由、SQL 和帳本隔離；它不是 Cloudflare Access 的真實登入測試。
+- `npm run api:test` 使用 Node.js 24 內建的 SQLite 與測試身分檢查 Hono 路由、SQL、帳本隔離與 MCP。真實的 Cloudflare Access 登入須另外驗證。
+- `npm test` 在本機以 Vitest 和 jsdom 執行 Angular 測試。`npm run test:ci` 執行一次後結束。
 - `npm run build` 與 `build:cloudflare` 都使用根目錄 base href，供 Wrangler 靜態資產設定使用。
-- `npm run ci:cloudflare` 依序檢查 Worker 型別、執行 API 測試並建置 Angular；Cloudflare Builds 會執行這個指令，成功後才部署 Worker。
+- `npm run ci:cloudflare` 依序檢查 Worker 型別、執行 API、MCP 與前端測試，再建置 Angular。Cloudflare Builds 會執行這個指令，成功後才部署 Worker。
+
+升級套件時請先核對 [Angular 的相容版本](https://angular.dev/reference/versions)。Angular 22 使用 TypeScript 6.0.x。`package.json` 的 `overrides` 只調整 Hey API 引入的 `cross-spawn`、`semver` 與 `js-yaml`。上游更新後可試著移除對應設定，重新安裝並執行 `npm audit`、`npm run api:generate` 與 `npm run ci:cloudflare`，核對產生碼差異。
 
 ## 每月定期收支
 
@@ -32,7 +36,7 @@ npm run dev:local
 
 現有的 staging Worker 已透過 Cloudflare Workers Builds 連接 GitHub 的 `Viaje9/AngularLedger`。目前只有 `codex/cloudflare-migration` 分支的推送會觸發這個 Worker 的正式建置；Cloudflare 先執行 `npm run ci:cloudflare`，成功後執行 `npx wrangler deploy`。根目錄設為 `/`，其他分支的 Preview builds 已關閉，避免預覽版與現有 D1 共用資料。
 
-建置使用儲存庫的 `.nvmrc` 指定 Node 22；Cloudflare 的自動依賴安裝會依鎖檔安裝套件。Worker 的 Access secrets 與 D1 binding 保持在 Cloudflare；建置不需要 Firebase 設定。D1 migrations 不在部署時自動執行，若將來調整資料表，須先核對備份並另行套用 migration。
+建置使用儲存庫的 `.nvmrc` 指定 Node.js 24，Cloudflare 的自動依賴安裝會依鎖檔安裝套件。Worker 的 Access secrets 與 D1 binding 保持在 Cloudflare，建置不需要 Firebase 設定。D1 migrations 不在部署時自動執行，若將來調整資料表，須先核對備份並另行套用 migration。
 
 GitHub `master` 尚未切到這套部署；舊 GitHub Pages workflow 已在遷移分支移除，合併前不要把 `master` 的推送當成 Cloudflare 部署。
 
@@ -65,4 +69,4 @@ Cloudflare Access 已保護測試 Worker 的正式與預覽網址，只允許指
 1. 在受 Access 保護的測試網址驗證新增標籤、記帳、設定預算等完整讀寫流程；未綁定帳本 `403` 與跨帳本 `404` 目前只由本機 API 測試覆蓋。
 2. 使用完整歷史資料驗證搜尋、統計與畫面速度，再規劃正式切換；目前已完成個人帳號的完整記帳資料匯入。
 
-本機 Worker 測試 5 組、Angular Karma 測試 5 組在前一階段已通過。本次登入導覽修改通過 Cloudflare 前端建置，且遠端已驗證未登入導向 Access、One-time PIN 登入和帳本綁定後進入支出總覽；完整記帳讀寫流程仍待驗證。
+先前已在遠端驗證未登入導向 Access、One-time PIN 登入和帳本綁定後進入支出總覽。後續修改登入或 API 時仍須重新驗證。

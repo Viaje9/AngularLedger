@@ -1,9 +1,9 @@
-import { Component, ViewChild, type OnInit, TemplateRef } from '@angular/core';
+import { Component, ViewChild, type OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
 import { SharedModule } from '@src/app/shared/shared.module';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 import { DateTabsEnum, DateTabsType } from './statistics-charts.component.enum';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
@@ -12,14 +12,12 @@ import { RangeGroupItem } from './statistics-charts.component.model';
 import { PieChartComponent } from '@src/app/shared/components/pie-chart/pie-chart.component';
 import { PieChartItem } from '@src/app/core/models/pie-chart-item.model';
 import { MatDateRangeInput } from '@angular/material/datepicker';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { ModalComponent } from '@src/app/core/components/modal/modal.component';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PreferencesService } from '@src/app/core/services/preferences.service';
 
-@UntilDestroy()
 @Component({
     selector: 'app-statistics-charts',
     imports: [
@@ -28,6 +26,7 @@ import { PreferencesService } from '@src/app/core/services/preferences.service';
         PieChartComponent
     ],
     templateUrl: './statistics-charts.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './statistics-charts.component.css'
 })
 export class StatisticsChartsComponent implements OnInit {
@@ -81,7 +80,7 @@ export class StatisticsChartsComponent implements OnInit {
     private _snackBar: MatSnackBar,
     private preferences: PreferencesService,
   ) {
-    const perviousDate = this.router?.getCurrentNavigation()?.extras.state?.['date'] as Date || new Date()
+    const perviousDate = this.router?.currentNavigation()?.extras.state?.['date'] as Date || new Date()
     if (perviousDate) {
       this.previousDate = perviousDate
     } else {

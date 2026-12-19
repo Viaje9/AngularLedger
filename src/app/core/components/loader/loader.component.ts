@@ -1,13 +1,10 @@
-import { CommonModule } from '@angular/common';
-import { Component, signal, type OnInit } from '@angular/core';
+import { Component, signal, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { LoaderService } from '../../services/loader.service';
 
 @Component({
     selector: 'app-loader',
-    imports: [
-        CommonModule,
-    ],
     templateUrl: './loader.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './loader.component.css'
 })
 export class LoaderComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, type OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, type OnDestroy, ViewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TagInfo } from '@src/app/core/models/tag.model';
 import { LedgerService } from '@src/app/core/services/ledger.service';
@@ -6,7 +6,7 @@ import { LoaderService } from '@src/app/core/services/loader.service';
 import { ModalService } from '@src/app/core/services/modal.service';
 import { SharedModule } from '@src/app/shared/shared.module';
 import { EditExpenseInitData } from './edit-expense.model';
-import dayjs from 'dayjs';
+import dayjs from 'dayjs/esm';
 import { AngularMaterialDatepickerModule } from '@src/app/shared/angular-material-datepicker.module';
 import { AddExpenseDraftService } from '../add-expense/add-expense-draft.service';
 
@@ -17,6 +17,7 @@ import { AddExpenseDraftService } from '../add-expense/add-expense-draft.service
         AngularMaterialDatepickerModule
     ],
     templateUrl: './edit-expense.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './edit-expense.component.css'
 })
 export class EditExpenseComponent implements OnDestroy {

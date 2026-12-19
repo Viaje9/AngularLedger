@@ -1,14 +1,11 @@
-import { CommonModule } from '@angular/common';
-import { Component, type OnInit } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
     selector: 'app-ledger',
-    imports: [
-        CommonModule,
-        RouterOutlet,
-    ],
+    imports: [RouterOutlet],
     templateUrl: './ledger.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './ledger.component.css'
 })
 export class LedgerComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Inject, Input, OnInit, Output, output, TemplateRef, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Inject, Input, OnInit, Output, output, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { SafeHtml } from '@angular/platform-browser';
 import { ModalData } from './modal.model';
@@ -8,6 +8,7 @@ import { CommonModule } from '@angular/common';
     selector: 'app-modal',
     imports: [CommonModule],
     templateUrl: './modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./modal.component.scss']
 })
 export class ModalComponent implements OnInit {
