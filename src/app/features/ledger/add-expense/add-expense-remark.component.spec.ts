@@ -40,6 +40,40 @@ describe('支出備註', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('選取常用備註後，退格、刪除、移動游標和打字都交給瀏覽器', async () => {
+    const { fixture, el, draft } = render();
+    fixture.componentInstance.selectOption(longNote);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = el.querySelector('input')!;
+    for (const key of ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'a', 'Tab']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented, key).toBe(false);
+    }
+    expect(draft.setDescription).not.toHaveBeenCalled();
+  });
+
+  it('輸入法選字的 Enter 不被攔截，選字結束後按 Enter 才套用備註', async () => {
+    const { fixture, el, draft, navigate } = render();
+    await fixture.whenStable();
+    const input = el.querySelector('input')!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    const select = new KeyboardEvent('keydown', {
+      key: 'Enter', isComposing: true, bubbles: true, cancelable: true,
+    });
+    input.dispatchEvent(select);
+    expect(select.defaultPrevented).toBe(false);
+    expect(draft.setDescription).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    input.value = longNote;
+    input.dispatchEvent(new CompositionEvent('compositionend', { data: longNote }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(draft.setDescription).toHaveBeenCalledExactlyOnceWith(longNote);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('鍵盤收起時恢復安全區，單純聚焦與雙指縮放不移除安全區', async () => {
     const viewport = Object.assign(new EventTarget(), {
       width: 393, height: 852, scale: 1, offsetLeft: 0, offsetTop: 0,

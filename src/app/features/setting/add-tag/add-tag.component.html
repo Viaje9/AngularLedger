@@ -7,7 +7,7 @@
     <div class="ledger-list ledger-row">
       <i class="row-icon" [ngClass]="selectedTag || 'fas fa-tag'" aria-hidden="true"></i>
       <input id="tagName" class="row-copy" placeholder="輸入類別名稱" [(ngModel)]="tagname" autocomplete="off"
-        (ngModelChange)="error = ''" (keydown)="$event.key === 'Enter' && !$event.isComposing && save()" />
+        (ngModelChange)="error = ''" (keydown)="onKeydown($event)" />
     </div>
     @if (error) { <p role="alert" class="error-text">{{ error }}</p> }
     <h2 class="section-meta" id="icon-title">選擇圖示</h2>

@@ -63,6 +63,10 @@ export class AddTagComponent {
     });
   }
 
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.isComposing) void this.save();
+  }
+
   async save() {
     const tagName = this.tagname.trim();
     if (!tagName || !this.selectedTag) {

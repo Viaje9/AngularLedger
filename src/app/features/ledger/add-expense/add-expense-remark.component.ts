@@ -155,6 +155,10 @@ export class AddExpenseRemarkComponent implements OnInit, AfterViewInit, OnDestr
     void this.router.navigate(['/addExpense'], { queryParams: { date: this.date }, replaceUrl });
   }
 
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.isComposing) void this.done();
+  }
+
   async done(): Promise<void> {
     if (this.submitting) return;
     this.submitting = true;

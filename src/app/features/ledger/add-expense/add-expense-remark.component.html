@@ -22,7 +22,7 @@
       <div class="input-with-action">
         <input #descriptionInput id="expenseDescription" type="text" autocomplete="off" aria-label="備註"
           placeholder="輸入備註" [(ngModel)]="description" (ngModelChange)="filterOptions()"
-          (keydown)="$event.key === 'Enter' && !$event.isComposing && done()" />
+          (keydown)="onKeydown($event)" />
         @if (description) {
           <button class="icon-action" aria-label="清除備註" (pointerdown)="$event.preventDefault()" (click)="selectOption('')">
             <i class="far fa-times-circle" aria-hidden="true"></i>
