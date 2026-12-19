@@ -22,4 +22,24 @@ describe('統計圓餅圖', () => {
     expect(chart.querySelectorAll('path.slice')).toHaveLength(0);
     expect(chart.querySelector('.centerText')?.textContent).toBe('$ 0');
   });
+
+  it('小數金額加總至分，長金額在同一個圓環內縮小字級', () => {
+    const fixture = TestBed.createComponent(PieChartComponent);
+    const chart: HTMLElement = fixture.nativeElement;
+    const update = (value: number) => {
+      fixture.componentRef.setInput('pieChartItems', [
+        { id: 'a', label: '其他', value: 0.1 },
+        { id: 'b', label: '其他', value },
+      ]);
+      fixture.detectChanges();
+    };
+    update(0.2);
+    const total = chart.querySelector('.centerText')!;
+    expect(total.textContent).toBe('$ 0.3');
+    const normalSize = Number(total.getAttribute('font-size'));
+    update(1234567.89);
+    expect(total.textContent).toBe('$ 1234567.99');
+    expect(Number(total.getAttribute('font-size'))).toBeLessThan(normalSize);
+    expect(chart.querySelectorAll('path.slice')).toHaveLength(2);
+  });
 });

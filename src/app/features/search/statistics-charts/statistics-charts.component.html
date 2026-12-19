@@ -12,9 +12,9 @@
       </div>
     </div>
 
-    <div class="flex justify-center">
+    <div class="flex justify-center px-2">
       <div
-        class="mat-custom inline-flex py-2 px-2 border border-spacing-1 rounded-xl mb-2 min-w-64 w-64 text-white"
+        class="mat-custom inline-flex py-2 px-2 border border-spacing-1 rounded-xl mb-2 min-w-0 w-64 text-white max-[360px]:text-sm"
         [ngClass]="{ disable: dateTab === DateTabsEnum.Range_TAB }"
       >
         <mat-date-range-input
@@ -49,7 +49,7 @@
       <select
         [(ngModel)]="selectedTimeRange"
         (change)="onTimeRangeChange()"
-        class="ml-2 bg-gray-700 text-white rounded-xl px-2 mb-2 focus:outline-none"
+        class="ml-2 shrink-0 bg-gray-700 text-white rounded-xl px-2 mb-2 focus:outline-none max-[360px]:text-sm"
       >
         @for (range of timeRanges; track range.value) {
         <option [value]="range.value">{{ range.label }}</option>
@@ -85,10 +85,7 @@
     (swipeLeft)="onSwipeLeft()"
     (swipeRight)="onSwipeRight()"
   >
-    <app-pie-chart
-      [pieChartItems]="pieChartItems"
-      (onEmitPieChartWithColorItems)="setLedgerList($event)"
-    ></app-pie-chart>
+    <app-pie-chart [pieChartItems]="pieChartItems"></app-pie-chart>
   </div>
   <div class="bg-gray-700 p-2 pb-10">
     @for (item of rangeList; track $index) {
@@ -101,7 +98,7 @@
         <div>{{ item.tagName }}</div>
       </span>
       <span class="w-2/12"> {{ item.percent }}</span>
-      <span class="w-5/12 pr-1 flex justify-end 400">$ {{ item.price }}</span>
+      <span class="w-5/12 pr-1 text-right whitespace-nowrap tabular-nums">$ {{ item.price }}</span>
     </div>
     }
   </div>

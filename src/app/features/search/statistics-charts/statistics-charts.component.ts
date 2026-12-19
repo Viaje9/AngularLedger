@@ -8,7 +8,7 @@ import { DateTabsEnum, DateTabsType } from './statistics-charts.component.enum';
 import { LedgerService } from '@src/app/core/services/ledger.service';
 import { LedgerItem } from '@src/app/core/models/ledger-item.model';
 import { LoaderService } from '@src/app/core/services/loader.service';
-import { RangeGroupItem } from './statistics-charts.component.model';
+import { groupExpenses, type RangeGroupItem } from './statistics-charts.component.model';
 import { PieChartComponent } from '@src/app/shared/components/pie-chart/pie-chart.component';
 import { PieChartItem } from '@src/app/core/models/pie-chart-item.model';
 import { MatDateRangeInput } from '@angular/material/datepicker';
@@ -42,13 +42,9 @@ export class StatisticsChartsComponent implements OnInit {
 
   dateTab: DateTabsType = DateTabsEnum.Range_TAB
 
-  rangeGroupList: RangeGroupItem[] = []
+  rangeList: RangeGroupItem[] = []
 
   pieChartItems: PieChartItem[] = []
-
-  rangeList: Array<RangeGroupItem & { backgroundColor: string, percent: string }> = []
-
-  totalPriceText = ''
 
   groupItems: LedgerItem[] = []
   private rangeRequestId = 0
@@ -164,50 +160,17 @@ export class StatisticsChartsComponent implements OnInit {
       this.loaderService.start()
       this.ledgerService.getRangeItems(startDate, endDate).then((list) => {
         if (requestId !== this.rangeRequestId) return
-        const groupList = list.reduce((acc, item: LedgerItem) => {
-          const group = acc.find((groupInfo: RangeGroupItem) => groupInfo.tagId === item.tagId)
-          if (!group) {
-            const groupItem: RangeGroupItem = {
-              tagId: item.tagId,
-              price: parseFloat(item.price),
-              tagName: item.tagInfo.tagName,
-              items: [item]
-            }
-            acc.push(groupItem)
-          } else {
-            const index = acc.findIndex((groupInfo: any) => groupInfo.tagId === item.tagId)
-            acc[index].price += parseFloat(item.price)
-            acc[index].items.push(item)
-            acc[index].items.sort((a, b) => a.date.getTime() - b.date.getTime())
-          }
-          return acc
-        }, [] as RangeGroupItem[]).sort((a, b) => b.price - a.price)
-
-        this.rangeGroupList = groupList
-        this.totalPriceText = `$ ${groupList.reduce((acc, item) => acc + item.price, 0)}`
-        this.pieChartItems = groupList.map(e => {
-          return {
-            id: e.tagId,
-            label: e.tagName,
-            value: e.price
-          }
-        })
+        this.rangeList = groupExpenses(list)
+        this.pieChartItems = this.rangeList.map(group => ({
+          id: group.tagId,
+          label: group.tagName,
+          value: group.price,
+        }))
       }).catch(() => {
         if (requestId === this.rangeRequestId) this._snackBar.open('載入統計資料失敗', '', { duration: 3000 })
       })
         .finally(() => this.loaderService.stop())
     }
-  }
-
-  setLedgerList(list: Array<PieChartItem & { backgroundColor: string }>) {
-    const total = list.reduce((acc, item) => acc + item.value, 0)
-    this.rangeList = this.rangeGroupList.map(item => {
-      return {
-        ...item,
-        backgroundColor: list.find(e => e.id === item.tagId)?.backgroundColor || '',
-        percent: `${((item.price / total) * 100).toFixed(2)}%`
-      }
-    })
   }
 
   async onClickTagGroup(tagName: string, ledgerItems: LedgerItem[]) {

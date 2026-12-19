@@ -28,7 +28,7 @@ npm run dev:local
 - 固定金額與分期付款可選自動記帳，浮動金額可以不填預估值，必須逐筆輸入或確認金額。每月以首次記帳日為基準，若當月沒有該日就用月底。分期支出總額以整元計算，餘數併入最後一期。建立時若首次日期在過去，今天以前的款項一律列入待確認。
 - 部署前先記下目標 D1 的 Time Travel 還原點，核對只有預期的 migration，再套用 `0004_recurring.sql`。既有帳本不會自動建立規則。回退 Worker 時保留新增的資料表與已確認交易。
 - 網站 Worker 的 `5 16 * * *` 以 UTC 執行，對應每天台灣時間 00:05。排程先檢查所有到期規則，成功才覆寫 `recurring_job_status` 的單一時間紀錄。可用 `SELECT scheduled_at_ms, completed_at_ms FROM recurring_job_status` 檢查，手動補記不會更新此紀錄。尚無紀錄表示未觀察到成功執行。
-- 本機測試可在 `dev:api:local` 的 Wrangler 指令加入 `--test-scheduled`，再請求 `http://127.0.0.1:8787/__scheduled?cron=5+16+*+*+*`。只使用隔離的本機測試 D1。正式環境沒有手動觸發全站排程的 HTTP 端點。
+- 本機測試可在 `dev:api:local` 的 Wrangler 指令加入 `--test-scheduled`，再請求 `http://127.0.0.1:8787/cdn-cgi/handler/scheduled?cron=5+16+*+*+*`。核對回應為 `ok` 且本機 `recurring_job_status` 有更新，避免將前端首頁的 HTTP 200 誤認為排程成功。只使用隔離的本機測試 D1。正式環境沒有手動觸發全站排程的 HTTP 端點。
 
 ## Cloudflare 測試環境
 

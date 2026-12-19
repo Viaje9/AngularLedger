@@ -11,9 +11,9 @@
         </div>
       </div>
     </div>
-    <div class="flex justify-center">
+    <div class="flex justify-center px-2">
       <div
-        class="mat-custom inline-flex py-2 px-2 border border-spacing-1 rounded-xl mb-2 min-w-64 w-64 text-white"
+        class="mat-custom inline-flex py-2 px-2 border border-spacing-1 rounded-xl mb-2 min-w-0 w-64 text-white max-[360px]:text-sm"
       >
         <mat-date-range-input [rangePicker]="picker" [formGroup]="range">
           <input
@@ -42,7 +42,7 @@
       <select
         [(ngModel)]="selectedTimeRange"
         (change)="onTimeRangeChange()"
-        class="ml-2 bg-gray-700 text-white rounded-xl px-2 mb-2 focus:outline-none"
+        class="ml-2 shrink-0 bg-gray-700 text-white rounded-xl px-2 mb-2 focus:outline-none max-[360px]:text-sm"
       >
         @for (range of timeRanges; track range.value) {
         <option [value]="range.value">{{ range.label }}</option>
@@ -108,10 +108,10 @@
       <span class="w-2/12">
         {{ item.tagInfo.tagName }}
       </span>
-      <span class="w-6/12" (click)="copyDesc(item.description)">
+      <span class="flex-1 min-w-0 wrap-anywhere" (click)="copyDesc(item.description)">
         {{ item.description }}
       </span>
-      <span class="w-2/12 pr-1 flex justify-end 400">$ {{ item.price }}</span>
+      <span class="ml-1 pr-1 shrink-0 whitespace-nowrap tabular-nums">$ {{ item.price }}</span>
     </div>
     @if (rangeList.length !== $index+1) {
     <hr />

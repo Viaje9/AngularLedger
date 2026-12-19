@@ -1,1 +1,9 @@
-<div id="pieChart" class="flex justify-center"></div>
+<svg class="mx-auto w-full max-w-md" viewBox="-200 -200 400 400" role="img"
+     [attr.aria-label]="'支出分類統計，總額 ' + total()" fill="white"
+     text-anchor="middle" dominant-baseline="middle">
+  @for (item of slices(); track item.id) {
+    <path class="slice" [attr.d]="item.path" [attr.fill]="item.color" stroke="white" />
+    <text [attr.x]="item.x" [attr.y]="item.y" font-size="17">{{ $index }}</text>
+  }
+  <text class="centerText" [attr.font-size]="totalFontSize()">{{ total() }}</text>
+</svg>
