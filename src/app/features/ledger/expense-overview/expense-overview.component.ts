@@ -60,7 +60,8 @@ export class ExpenseOverviewComponent implements OnInit {
   async refreshSchedule() {
     if (await this.schedule.load()) {
       this.getExpenseList();
-      this.countBudget();
+      // The initial budget request may have finished before catch-up posted expenses.
+      this.countBudget(true);
     }
   }
 
@@ -78,7 +79,7 @@ export class ExpenseOverviewComponent implements OnInit {
     }
   }
 
-  countBudget() {
+  countBudget(forceRefresh = false) {
     const selectedDate = this.selectedDate
     if (selectedDate) {
       const inputDate = dayjs(this.currentDate);
@@ -94,7 +95,7 @@ export class ExpenseOverviewComponent implements OnInit {
       const startDate = startDateOfDay.format('YYYY/MM/DD')
       const endDate = endDateOfDay.format('YYYY/MM/DD')
 
-      if (startDate !== this.startDate && endDate !== this.endDate) {
+      if (forceRefresh || startDate !== this.startDate || endDate !== this.endDate) {
         this.startDate = startDate
         this.endDate = endDate
         const requestId = ++this.budgetRequestId

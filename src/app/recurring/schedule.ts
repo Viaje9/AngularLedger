@@ -52,14 +52,15 @@ export class Schedule {
 
   async load(month?: string) {
     const seq = ++this.sequence;
+    let synced = false;
     this.loading = true;
     this.error = '';
     try {
       const read = () => getRecurring({ query: { month }, throwOnError: true });
       let { data } = await read();
-      const synced = data.needsSync;
-      if (synced) {
+      if (data.needsSync) {
         await syncRecurring({ body: {}, throwOnError: true });
+        synced = true;
         data = (await read()).data;
       }
       if (seq !== this.sequence) return false;
@@ -76,7 +77,8 @@ export class Schedule {
         this.plans = [];
         this.error = '無法載入定期收支，請重試';
       }
-      return false;
+      // The ledger may already have changed even when the subsequent read fails.
+      return seq === this.sequence && synced;
     } finally {
       if (seq === this.sequence) this.loading = false;
     }

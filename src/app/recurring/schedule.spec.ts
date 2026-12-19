@@ -66,6 +66,22 @@ describe('定期收支', () => {
     expect(schedule.loading).toBeFalse();
   }));
 
+  it('已補記但重讀失敗仍通知總覽刷新，清單可另外重試', fakeAsync(() => {
+    const schedule = new Schedule();
+    let synced = false;
+    void schedule.load().then(result => { synced = result; });
+    flushMicrotasks();
+    http.expectOne(url).flush({ ...snapshot, needsSync: true });
+    flushMicrotasks();
+    http.expectOne(url + '/sync').flush(null, { status: 204, statusText: 'No Content' });
+    flushMicrotasks();
+    http.expectOne(url).flush(null, { status: 503, statusText: 'Service Unavailable' });
+    flushMicrotasks();
+    expect(synced).toBeTrue();
+    expect(schedule.error).toContain('請重試');
+    expect(schedule.loading).toBeFalse();
+  }));
+
   it('快速切換月份時較早的請求不會蓋掉新結果', fakeAsync(() => {
     const schedule = new Schedule();
     void schedule.load('2027-01');
